@@ -1,0 +1,33 @@
+{
+  "appId": "com.iteraprocess.certiprep",
+  "productName": "CertiPrep",
+  "copyright": "Copyright © 2026 Roberto Cabrera — Itera Process",
+  "directories": {
+    "output": "release-win"
+  },
+  "files": [
+    "dist/**/*",
+    "electron/**/*",
+    "package.json"
+  ],
+  "compression": "maximum",
+  "win": {
+    "icon": "electron/icon.ico",
+    "signAndEditExecutable": false,
+    "target": [
+      "nsis",
+      "portable"
+    ]
+  },
+  "nsis": {
+    "oneClick": false,
+    "allowToChangeInstallationDirectory": true,
+    "createDesktopShortcut": true,
+    "createStartMenuShortcut": true,
+    "shortcutName": "CertiPrep",
+    "artifactName": "CertiPrep-Setup-${version}.exe"
+  },
+  "portable": {
+    "artifactName": "CertiPrep-Portable-${version}.exe"
+  }
+}

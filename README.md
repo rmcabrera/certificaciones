@@ -19,11 +19,17 @@ Aplicación profesional **bilingüe (EN / ES)** y **multi-dispositivo** (Android
 
 ---
 
-## Cómo instalar la APK en Android
+## Descargas e Instalación por Dispositivo
 
-1. Descarga `releases/CertiPrep-v1.1.0.apk` (local) o el artefacto de **GitHub Actions** (`Build Android APK`).
-2. Transfiérelo a tu teléfono o tablet Android y ábrelo.
-3. Si Android lo solicita, habilita **"Instalar aplicaciones de orígenes desconocidos"**.
+| Plataforma | Archivo / Acceso | Notas |
+| --- | --- | --- |
+| **Android (Móvil / Tablet)** | `downloads/CertiPrep-v1.2.0.apk` o **GitHub Releases** | Habilita *"Instalar aplicaciones de orígenes desconocidos"* si Android lo solicita. |
+| **Windows (Escritorio)** | `CertiPrep-Setup-1.2.0.exe` / `CertiPrep-Portable-1.2.0.exe` en **GitHub Releases** (o `releases/` local) | Versión instalable o portable sin instalación. |
+| **Web / PWA (iOS, macOS, Linux, Navegador)** | **GitHub Pages** (`https://rmcabrera.github.io/certificaciones/`) | Instalable como PWA desde Chrome/Edge/Safari (*Agregar a pantalla de inicio*). |
+
+### Uso en Repositorio Privado
+- **GitHub Actions y GitHub Releases** (donde se generan automáticamente la **APK** y los **EXE**) funcionan sin costo en repositorios privados (2,000 min/mes en plan gratuito).
+- **GitHub Pages** en plan gratuito solo publica desde repositorios públicos (en privados requiere GitHub Pro). Si mantienes el repo privado y quieres la web online gratis, conecta el mismo repositorio privado a **Vercel**, **Netlify** o **Cloudflare Pages** (`npm run build` -> carpeta `dist/`).
 
 ---
 

@@ -9,6 +9,7 @@ android/keystore.properties
 *.keystore
 *.jks
 releases/
+release-win/
 __pycache__/
 *.pyc
 .DS_Store
