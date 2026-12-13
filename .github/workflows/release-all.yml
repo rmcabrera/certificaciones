@@ -73,7 +73,7 @@ jobs:
       - name: Build Windows EXEs (Setup + Portable)
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-        run: npx electron-builder --win
+        run: npx electron-builder --win --publish never
 
       - name: Upload Windows EXE artifacts
         uses: actions/upload-artifact@v4
@@ -106,6 +106,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
+          make_latest: true
           name: CertiPrep · Instaladores Multi-Dispositivo
           body: |
             Instaladores compilados automáticamente para **Android (.apk)** y **Windows (.exe Instalador y Portable)**.
