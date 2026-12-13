@@ -67,7 +67,8 @@ export function App() {
   const [selectedProviderId, setSelectedProviderId] = useState<string | null>(
     null
   );
-  const [activeTab, setActiveTab] = useState<MainTab>('certifications');
+  const [viewingCertId, setViewingCertId] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<MainTab>('clouds');
   const [screen, setScreen] = useState<ActiveScreen>({ type: 'tabs' });
   const [language, setLanguage] = useState<QuestionLanguage>(readInitialLanguage);
   const [ready, setReady] = useState(false);
@@ -135,7 +136,8 @@ export function App() {
   }, [builtIn]);
 
   const selectedCert =
-    certifications.find((c) => c.id === selectedCertId) ?? certifications[0];
+    certifications.find((c) => c.id === (viewingCertId ?? selectedCertId)) ??
+    certifications[0];
   const selectedCycle = selectedCert ? cycles[selectedCert.id] : undefined;
 
   const getQuestionsMap = (cert: CertificationBank): Map<string, Question> =>
@@ -143,6 +145,7 @@ export function App() {
 
   const handleSelectCert = async (id: string) => {
     setSelectedCertId(id);
+    setViewingCertId(id);
     if (!cycles[id]) {
       const cert = certifications.find((c) => c.id === id);
       if (cert) {
@@ -151,7 +154,7 @@ export function App() {
         await saveCycle(c);
       }
     }
-    setActiveTab('simulations');
+    setActiveTab('clouds');
   };
 
   const handleImportBank = async (bank: CertificationBank) => {
@@ -337,8 +340,9 @@ export function App() {
   }
 
   const handleTabChange = (tab: MainTab) => {
-    if (tab === 'certifications') {
+    if (tab === 'clouds') {
       setSelectedProviderId(null);
+      setViewingCertId(null);
     }
     setActiveTab(tab);
   };
@@ -349,6 +353,12 @@ export function App() {
         activeTab={activeTab}
         onChange={handleTabChange}
         selectedCert={selectedCert}
+        onOpenCert={(cert) => {
+          setSelectedProviderId(normalizeProviderId(cert.provider));
+          setSelectedCertId(cert.id);
+          setViewingCertId(cert.id);
+          setActiveTab('clouds');
+        }}
         language={language}
         onChangeLanguage={handleChangeLanguage}
       />
@@ -367,16 +377,19 @@ export function App() {
       </header>
 
       <div className="mx-auto max-w-6xl px-4 pt-4 md:px-8 md:pt-8">
-        {activeTab === 'certifications' && !selectedProviderId && (
+        {activeTab === 'clouds' && !selectedProviderId && !viewingCertId && (
           <CloudProvidersView
             certifications={certifications}
             cycles={cycles}
-            onSelectProvider={(pid) => setSelectedProviderId(pid)}
+            onSelectProvider={(pid) => {
+              setSelectedProviderId(pid);
+              setViewingCertId(null);
+            }}
             onImportBank={handleImportBank}
           />
         )}
 
-        {activeTab === 'certifications' && selectedProviderId && (
+        {activeTab === 'clouds' && selectedProviderId && !viewingCertId && (
           <CertificationsView
             providerId={selectedProviderId}
             certifications={certifications.filter(
@@ -391,13 +404,17 @@ export function App() {
           />
         )}
 
-        {activeTab === 'simulations' && selectedCert && selectedCycle && (
+        {activeTab === 'clouds' && viewingCertId && selectedCert && selectedCycle && (
           <SimulationsView
             bank={selectedCert}
             cycle={selectedCycle}
+            onBackToClouds={() => {
+              setViewingCertId(null);
+              setSelectedProviderId(null);
+            }}
             onChangeCertification={() => {
               setSelectedProviderId(normalizeProviderId(selectedCert.provider));
-              setActiveTab('certifications');
+              setViewingCertId(null);
             }}
             onStartSimulation={handleStartSimulation}
             onReviewSimulation={(simIndex) => {

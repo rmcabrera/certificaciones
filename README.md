@@ -23,8 +23,8 @@ Aplicación profesional **bilingüe (EN / ES)** y **multi-dispositivo** (Android
 
 | Plataforma | Archivo / Acceso | Notas |
 | --- | --- | --- |
-| **Android (Móvil / Tablet)** | `downloads/CertiPrep-v1.2.0.apk` o **GitHub Releases** | Habilita *"Instalar aplicaciones de orígenes desconocidos"* si Android lo solicita. |
-| **Windows (Escritorio)** | `CertiPrep-Setup-1.2.0.exe` / `CertiPrep-Portable-1.2.0.exe` en **GitHub Releases** (o `releases/` local) | Versión instalable o portable sin instalación. |
+| **Android (Móvil / Tablet)** | `downloads/CertiPrep-v1.2.1.apk` o **GitHub Releases** | Habilita *"Instalar aplicaciones de orígenes desconocidos"* si Android lo solicita. |
+| **Windows (Escritorio)** | `CertiPrep-Setup-1.2.1.exe` / `CertiPrep-Portable-1.2.1.exe` en **GitHub Releases** (o `releases/` local) | Versión instalable o portable sin instalación. |
 | **Web / PWA (iOS, macOS, Linux, Navegador)** | **GitHub Pages** (`https://rmcabrera.github.io/certificaciones/`) | Instalable como PWA desde Chrome/Edge/Safari (*Agregar a pantalla de inicio*). |
 
 ### Uso en Repositorio Privado

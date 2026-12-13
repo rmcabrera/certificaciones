@@ -1,7 +1,7 @@
 {
   "name": "certiprep",
   "private": true,
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "CertiPrep - Simulador móvil de exámenes de certificación sin repetición de preguntas",
   "author": "Roberto Cabrera <roberto.cabrera@iteraprocess.com>",
   "main": "electron/main.cjs",

@@ -1,4 +1,4 @@
-import { Cloud, History, Layers, ShieldCheck } from 'lucide-react';
+import { Cloud, History, ShieldCheck } from 'lucide-react';
 import type { CertificationBank, QuestionLanguage } from '../types/exam';
 import type { MainTab } from './BottomNav';
 import { LanguageToggle } from './LanguageToggle';
@@ -7,6 +7,7 @@ interface SideNavProps {
   activeTab: MainTab;
   onChange: (tab: MainTab) => void;
   selectedCert?: CertificationBank;
+  onOpenCert?: (cert: CertificationBank) => void;
   language: QuestionLanguage;
   onChangeLanguage: (lang: QuestionLanguage) => void;
 }
@@ -15,12 +16,12 @@ export function SideNav({
   activeTab,
   onChange,
   selectedCert,
+  onOpenCert,
   language,
   onChangeLanguage,
 }: SideNavProps) {
   const items: { id: MainTab; label: string; icon: typeof Cloud }[] = [
-    { id: 'certifications', label: 'Nubes y Exámenes', icon: Cloud },
-    { id: 'simulations', label: 'Simulaciones', icon: Layers },
+    { id: 'clouds', label: 'Nubes', icon: Cloud },
     { id: 'history', label: 'Historial', icon: History },
   ];
 
@@ -51,7 +52,7 @@ export function SideNav({
               onClick={() => onChange(item.id)}
               className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors ${
                 active
-                  ? 'bg-amber-500/15 text-amber-400 border border-amber-500/30'
+                  ? 'border border-amber-500/30 bg-amber-500/15 text-amber-400'
                   : 'text-slate-400 hover:bg-slate-800/70 hover:text-slate-100'
               }`}
             >
@@ -62,11 +63,15 @@ export function SideNav({
         })}
       </nav>
 
-      {/* Active Certification Pill */}
+      {/* Active Certification Quick Jump */}
       {selectedCert && (
-        <div className="mb-4 rounded-xl border border-slate-800 bg-slate-950/70 p-3">
+        <button
+          type="button"
+          onClick={() => onOpenCert?.(selectedCert)}
+          className="mb-4 w-full rounded-xl border border-slate-800 bg-slate-950/70 p-3 text-left transition hover:border-slate-700"
+        >
           <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-            Examen activo
+            Certificación activa
           </div>
           <div className="mt-1 flex items-center gap-2">
             <span
@@ -79,7 +84,7 @@ export function SideNav({
               {selectedCert.provider}
             </span>
           </div>
-        </div>
+        </button>
       )}
 
       {/* Language Switch */}

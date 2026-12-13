@@ -2,6 +2,7 @@ import {
   ArrowLeft,
   BookOpenCheck,
   CheckCircle2,
+  ChevronRight,
   Clock,
   Play,
   RefreshCw,
@@ -11,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { useState } from 'react';
+import { getProviderMeta } from '../data/providers';
 import type {
   CertificationBank,
   CertificationCycle,
@@ -21,6 +23,7 @@ import type {
 interface SimulationsViewProps {
   bank: CertificationBank;
   cycle: CertificationCycle;
+  onBackToClouds: () => void;
   onChangeCertification: () => void;
   onStartSimulation: (simIndex: number, mode: SimulationMode, restart?: boolean) => void;
   onReviewSimulation: (simIndex: number) => void;
@@ -30,11 +33,13 @@ interface SimulationsViewProps {
 export function SimulationsView({
   bank,
   cycle,
+  onBackToClouds,
   onChangeCertification,
   onStartSimulation,
   onReviewSimulation,
   onNewCycle,
 }: SimulationsViewProps) {
+  const providerMeta = getProviderMeta(bank.provider);
   const [selectedSlot, setSelectedSlot] = useState<SimulationSlot | null>(null);
   const [confirmResetCycle, setConfirmResetCycle] = useState(false);
 
@@ -49,16 +54,29 @@ export function SimulationsView({
 
   return (
     <div className="space-y-4 pb-24">
-      {/* Header */}
-      <div className="flex items-center justify-between gap-2">
-        <button
-          type="button"
-          onClick={onChangeCertification}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-300 hover:bg-slate-800"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          Cambiar
-        </button>
+      {/* Header & Breadcrumb */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5 text-xs">
+          <button
+            type="button"
+            onClick={onBackToClouds}
+            className="rounded-lg px-2 py-1 font-medium text-slate-400 hover:bg-slate-900 hover:text-white"
+          >
+            Nubes
+          </button>
+          <ChevronRight className="h-3.5 w-3.5 text-slate-600" />
+          <button
+            type="button"
+            onClick={onChangeCertification}
+            className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-2.5 py-1 font-semibold text-slate-200 hover:bg-slate-800"
+          >
+            <ArrowLeft className="h-3 w-3" />
+            {providerMeta.shortName}
+          </button>
+          <ChevronRight className="h-3.5 w-3.5 text-slate-600" />
+          <span className="font-bold text-amber-400">{bank.code}</span>
+        </div>
+
         <span
           className="rounded-md px-2.5 py-1 text-[11px] font-bold uppercase text-slate-950"
           style={{ backgroundColor: bank.accentColor || '#FF9900' }}
