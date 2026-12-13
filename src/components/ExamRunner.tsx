@@ -6,19 +6,29 @@ import {
   Clock,
   Flag,
   Grid,
+  Info,
   Pause,
   Send,
   X,
   ZoomIn,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { getLocalizedQuestion } from '../lib/localization';
 import { isAnswerCorrect } from '../lib/simulationEngine';
-import type { CertificationBank, Question, SimulationSlot } from '../types/exam';
+import type {
+  CertificationBank,
+  Question,
+  QuestionLanguage,
+  SimulationSlot,
+} from '../types/exam';
+import { LanguageToggle } from './LanguageToggle';
 
 interface ExamRunnerProps {
   bank: CertificationBank;
   slot: SimulationSlot;
   questionsById: Map<string, Question>;
+  language: QuestionLanguage;
+  onChangeLanguage: (lang: QuestionLanguage) => void;
   onSaveProgress: (updated: SimulationSlot) => void;
   onPauseExit: (updated: SimulationSlot) => void;
   onFinish: (finalSlot: SimulationSlot) => void;
@@ -39,6 +49,8 @@ export function ExamRunner({
   bank,
   slot,
   questionsById,
+  language,
+  onChangeLanguage,
   onSaveProgress,
   onPauseExit,
   onFinish,
@@ -89,11 +101,44 @@ export function ExamRunner({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [remainingSeconds, slot.mode]);
 
-  // Persist progress periodically and on changes
+  // Persist progress on changes
   useEffect(() => {
     onSaveProgress(buildSnapshot());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentIdx, answers, flaggedIds, checkedIds]);
+
+  // Keyboard shortcuts for Web / Tablet with keyboard
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (showGrid || showFinishConfirm || zoomImage) return;
+      const target = e.target as HTMLElement | null;
+      if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
+
+      if (e.key === 'ArrowLeft') {
+        setCurrentIdx((i) => Math.max(0, i - 1));
+      } else if (e.key === 'ArrowRight') {
+        setCurrentIdx((i) => Math.min(slot.questionIds.length - 1, i + 1));
+      } else if (e.key.toLowerCase() === 'f' && question) {
+        setFlaggedIds((prev) =>
+          prev.includes(question.id)
+            ? prev.filter((id) => id !== question.id)
+            : [...prev, question.id]
+        );
+      } else if (e.key.toLowerCase() === 'l') {
+        onChangeLanguage(language === 'es' ? 'en' : 'es');
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [
+    showGrid,
+    showFinishConfirm,
+    zoomImage,
+    slot.questionIds.length,
+    question,
+    language,
+    onChangeLanguage,
+  ]);
 
   // Handle Android hardware back button safely
   useEffect(() => {
@@ -112,9 +157,7 @@ export function ExamRunner({
       .then((h) => {
         listenerHandle = h;
       })
-      .catch(() => {
-        // Running in web browser, ignore
-      });
+      .catch(() => {});
 
     return () => {
       listenerHandle?.remove();
@@ -135,6 +178,7 @@ export function ExamRunner({
     );
   }
 
+  const localized = getLocalizedQuestion(question, language);
   const selectedForCurrent = answers[question.id] ?? [];
   const isFlagged = flaggedIds.includes(question.id);
   const isCheckedInStudy = slot.mode === 'study' && checkedIds.includes(question.id);
@@ -151,7 +195,6 @@ export function ExamRunner({
         return { ...prev, [question.id]: current.filter((k) => k !== key) };
       }
       if (current.length >= question.selectCount) {
-        // Replace oldest selection if already at max
         return { ...prev, [question.id]: [...current.slice(1), key] };
       }
       return { ...prev, [question.id]: [...current, key] };
@@ -174,22 +217,54 @@ export function ExamRunner({
 
   const studyCorrect = isAnswerCorrect(selectedForCurrent, question.correctAnswers);
 
+  const renderQuestionGridTiles = (onPick?: () => void) => (
+    <div className="grid grid-cols-7 gap-1.5 lg:grid-cols-5">
+      {slot.questionIds.map((qId, idx) => {
+        const isAnswered = (answers[qId]?.length ?? 0) > 0;
+        const flagged = flaggedIds.includes(qId);
+        const isCurrent = idx === currentIdx;
+        return (
+          <button
+            key={qId}
+            type="button"
+            onClick={() => {
+              setCurrentIdx(idx);
+              onPick?.();
+            }}
+            className={`relative flex h-9 items-center justify-center rounded-xl text-xs font-bold transition ${
+              isCurrent
+                ? 'bg-amber-500 text-slate-950 ring-2 ring-amber-300'
+                : isAnswered
+                ? 'border border-emerald-500/40 bg-emerald-500/20 text-emerald-300'
+                : 'bg-slate-800 text-slate-400 hover:bg-slate-700'
+            }`}
+          >
+            {idx + 1}
+            {flagged && (
+              <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-amber-400" />
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+
   return (
     <div className="flex min-h-screen flex-col bg-slate-950 text-slate-100">
       {/* Sticky Top Bar */}
       <header className="sticky top-0 z-20 border-b border-slate-800 bg-slate-900/95 backdrop-blur-md safe-top">
-        <div className="mx-auto flex max-w-lg items-center justify-between gap-2 px-3 py-2.5">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2.5 md:px-6">
           <button
             type="button"
             onClick={() => onPauseExit(buildSnapshot())}
             className="inline-flex items-center gap-1 rounded-xl border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-medium text-slate-200 active:scale-95"
           >
             <Pause className="h-3.5 w-3.5" />
-            Pausar
+            <span className="hidden sm:inline">Pausar</span>
           </button>
 
-          <div className="text-center">
-            <div className="text-[11px] font-semibold text-amber-400">
+          <div className="min-w-0 text-center">
+            <div className="truncate text-[11px] font-semibold text-amber-400">
               {bank.code} · Simulación {slot.index}
             </div>
             <div className="text-xs font-bold text-white">
@@ -197,169 +272,268 @@ export function ExamRunner({
             </div>
           </div>
 
-          {slot.mode === 'exam' ? (
-            <div
-              className={`inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-mono font-bold ${
-                remainingSeconds < 300
-                  ? 'bg-rose-500/20 text-rose-300'
-                  : 'bg-slate-800 text-slate-200'
-              }`}
-            >
-              <Clock className="h-3.5 w-3.5" />
-              {formatTime(remainingSeconds)}
-            </div>
-          ) : (
-            <span className="rounded-xl bg-sky-500/15 px-2.5 py-1.5 text-[11px] font-semibold text-sky-300">
-              Estudio
-            </span>
-          )}
-        </div>
-      </header>
-
-      {/* Main Question Body */}
-      <main className="mx-auto w-full max-w-lg flex-1 space-y-4 px-4 py-4 pb-28">
-        {/* Question Meta Row */}
-        <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <span className="rounded-md bg-slate-800 px-2 py-0.5 text-[11px] font-medium text-slate-300">
-              Banco #{question.number}
-            </span>
-            {isMulti && (
-              <span className="rounded-md bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-300">
-                Selecciona {question.selectCount} opciones
+            {/* Live EN | ES Switch */}
+            <LanguageToggle language={language} onChange={onChangeLanguage} compact />
+
+            {slot.mode === 'exam' ? (
+              <div
+                className={`inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 font-mono text-xs font-bold ${
+                  remainingSeconds < 300
+                    ? 'bg-rose-500/20 text-rose-300'
+                    : 'bg-slate-800 text-slate-200'
+                }`}
+              >
+                <Clock className="h-3.5 w-3.5" />
+                {formatTime(remainingSeconds)}
+              </div>
+            ) : (
+              <span className="hidden rounded-xl bg-sky-500/15 px-2.5 py-1.5 text-[11px] font-semibold text-sky-300 sm:inline-flex">
+                Estudio
               </span>
             )}
           </div>
-          <button
-            type="button"
-            onClick={toggleFlag}
-            className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium transition ${
-              isFlagged
-                ? 'bg-amber-500/20 text-amber-300'
-                : 'bg-slate-900 text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            <Flag className={`h-3.5 w-3.5 ${isFlagged ? 'fill-current' : ''}`} />
-            {isFlagged ? 'Marcada' : 'Marcar'}
-          </button>
         </div>
+      </header>
 
-        {/* Prompt */}
-        <div className="whitespace-pre-line text-[15px] leading-relaxed text-slate-100">
-          {question.prompt}
-        </div>
+      {/* Main Content: Single column on mobile/tablet, Split-pane on desktop (lg+) */}
+      <div className="mx-auto flex w-full max-w-6xl flex-1 gap-6 px-4 py-4 pb-28 md:px-6 lg:py-6 lg:pb-8">
+        <main className="min-w-0 flex-1 space-y-4">
+          {/* Untranslated fallback notice */}
+          {language !== 'en' && !localized.isTranslated && (
+            <div className="flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/90 px-3 py-2 text-xs text-slate-400">
+              <Info className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+              <span>
+                Este banco no incluye traducción al español; mostrando pregunta original en inglés.
+              </span>
+            </div>
+          )}
 
-        {/* Images (if any) */}
-        {question.images && question.images.length > 0 && (
-          <div className="space-y-2">
-            {question.images.map((imgSrc, i) => (
-              <button
-                key={imgSrc}
-                type="button"
-                onClick={() => setZoomImage(`./${imgSrc}`)}
-                className="group relative block w-full overflow-hidden rounded-xl border border-slate-700 bg-white p-1.5"
-              >
-                <img
-                  src={`./${imgSrc}`}
-                  alt={`Imagen ${i + 1} de la pregunta ${question.number}`}
-                  className="mx-auto max-h-64 w-auto object-contain"
-                />
-                <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-lg bg-slate-900/85 px-2 py-1 text-[10px] font-medium text-white">
-                  <ZoomIn className="h-3 w-3" />
-                  Ampliar
+          {/* Question Meta Row */}
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-md bg-slate-800 px-2 py-0.5 text-[11px] font-medium text-slate-300">
+                Banco #{question.number}
+              </span>
+              {isMulti && (
+                <span className="rounded-md bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-300">
+                  {language === 'es'
+                    ? `Selecciona ${question.selectCount} opciones`
+                    : `Choose ${question.selectCount} options`}
                 </span>
-              </button>
-            ))}
-          </div>
-        )}
-
-        {/* Options */}
-        <div className="space-y-2.5 pt-1">
-          {question.options.map((opt) => {
-            const isSelected = selectedForCurrent.includes(opt.key);
-            const isCorrectOpt = question.correctAnswers.includes(opt.key);
-
-            let cardStyle =
-              'border-slate-800 bg-slate-900/80 text-slate-200 hover:border-slate-700';
-            let badgeStyle = 'bg-slate-800 text-slate-300';
-
-            if (isCheckedInStudy) {
-              if (isCorrectOpt) {
-                cardStyle = 'border-emerald-500/70 bg-emerald-500/15 text-emerald-100';
-                badgeStyle = 'bg-emerald-500 text-slate-950';
-              } else if (isSelected && !isCorrectOpt) {
-                cardStyle = 'border-rose-500/70 bg-rose-500/15 text-rose-100';
-                badgeStyle = 'bg-rose-500 text-white';
-              }
-            } else if (isSelected) {
-              cardStyle = 'border-amber-500 bg-amber-500/15 text-white';
-              badgeStyle = 'bg-amber-500 text-slate-950';
-            }
-
-            return (
-              <button
-                key={opt.key}
-                type="button"
-                onClick={() => toggleOption(opt.key)}
-                className={`flex w-full items-start gap-3 rounded-2xl border p-3.5 text-left transition-all active:scale-[0.99] ${cardStyle}`}
-              >
-                <span
-                  className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-bold ${badgeStyle}`}
-                >
-                  {opt.key}
-                </span>
-                <span className="flex-1 text-sm leading-relaxed">{opt.text}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Study Mode Verify + Explanation */}
-        {slot.mode === 'study' && !isCheckedInStudy && (
-          <button
-            type="button"
-            disabled={selectedForCurrent.length === 0}
-            onClick={verifyStudyQuestion}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-sky-500 py-3 text-sm font-bold text-slate-950 disabled:opacity-40"
-          >
-            <CheckCircle2 className="h-4 w-4" />
-            Verificar respuesta
-          </button>
-        )}
-
-        {isCheckedInStudy && (
-          <div
-            className={`rounded-2xl border p-4 ${
-              studyCorrect
-                ? 'border-emerald-500/40 bg-emerald-500/10'
-                : 'border-rose-500/40 bg-rose-500/10'
-            }`}
-          >
-            <div
-              className={`text-sm font-bold ${
-                studyCorrect ? 'text-emerald-300' : 'text-rose-300'
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={toggleFlag}
+              className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium transition ${
+                isFlagged
+                  ? 'bg-amber-500/20 text-amber-300'
+                  : 'bg-slate-900 text-slate-400 hover:text-slate-200'
               }`}
             >
-              {studyCorrect
-                ? '¡Respuesta correcta!'
-                : `Incorrecta · Respuesta(s): ${question.correctAnswers.join(', ')}`}
+              <Flag className={`h-3.5 w-3.5 ${isFlagged ? 'fill-current' : ''}`} />
+              {isFlagged ? 'Marcada' : 'Marcar'}
+            </button>
+          </div>
+
+          {/* Prompt */}
+          <div className="rounded-2xl border border-slate-800/80 bg-slate-900/40 p-4 md:p-5">
+            <p className="whitespace-pre-line text-[15px] leading-relaxed text-slate-100 md:text-base">
+              {localized.prompt}
+            </p>
+          </div>
+
+          {/* Images (if any) */}
+          {question.images && question.images.length > 0 && (
+            <div className="space-y-2">
+              {question.images.map((imgSrc, i) => (
+                <button
+                  key={imgSrc}
+                  type="button"
+                  onClick={() => setZoomImage(`./${imgSrc}`)}
+                  className="group relative block w-full overflow-hidden rounded-xl border border-slate-700 bg-white p-2"
+                >
+                  <img
+                    src={`./${imgSrc}`}
+                    alt={`Imagen ${i + 1} de la pregunta ${question.number}`}
+                    className="mx-auto max-h-72 w-auto object-contain"
+                  />
+                  <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-lg bg-slate-900/85 px-2 py-1 text-[10px] font-medium text-white">
+                    <ZoomIn className="h-3 w-3" />
+                    Ampliar
+                  </span>
+                </button>
+              ))}
             </div>
-            {question.explanation ? (
-              <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-slate-200">
-                {question.explanation}
-              </p>
+          )}
+
+          {/* Options */}
+          <div className="space-y-2.5 pt-1">
+            {localized.options.map((opt) => {
+              const isSelected = selectedForCurrent.includes(opt.key);
+              const isCorrectOpt = question.correctAnswers.includes(opt.key);
+
+              let cardStyle =
+                'border-slate-800 bg-slate-900/80 text-slate-200 hover:border-slate-700';
+              let badgeStyle = 'bg-slate-800 text-slate-300';
+
+              if (isCheckedInStudy) {
+                if (isCorrectOpt) {
+                  cardStyle = 'border-emerald-500/70 bg-emerald-500/15 text-emerald-100';
+                  badgeStyle = 'bg-emerald-500 text-slate-950';
+                } else if (isSelected && !isCorrectOpt) {
+                  cardStyle = 'border-rose-500/70 bg-rose-500/15 text-rose-100';
+                  badgeStyle = 'bg-rose-500 text-white';
+                }
+              } else if (isSelected) {
+                cardStyle = 'border-amber-500 bg-amber-500/15 text-white';
+                badgeStyle = 'bg-amber-500 text-slate-950';
+              }
+
+              return (
+                <button
+                  key={opt.key}
+                  type="button"
+                  onClick={() => toggleOption(opt.key)}
+                  className={`flex w-full items-start gap-3 rounded-2xl border p-3.5 text-left transition-all active:scale-[0.99] md:p-4 ${cardStyle}`}
+                >
+                  <span
+                    className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-bold ${badgeStyle}`}
+                  >
+                    {opt.key}
+                  </span>
+                  <span className="flex-1 text-sm leading-relaxed md:text-[15px]">
+                    {opt.text}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Study Mode Verify + Explanation */}
+          {slot.mode === 'study' && !isCheckedInStudy && (
+            <button
+              type="button"
+              disabled={selectedForCurrent.length === 0}
+              onClick={verifyStudyQuestion}
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-sky-500 py-3 text-sm font-bold text-slate-950 disabled:opacity-40"
+            >
+              <CheckCircle2 className="h-4 w-4" />
+              Verificar respuesta
+            </button>
+          )}
+
+          {isCheckedInStudy && (
+            <div
+              className={`rounded-2xl border p-4 ${
+                studyCorrect
+                  ? 'border-emerald-500/40 bg-emerald-500/10'
+                  : 'border-rose-500/40 bg-rose-500/10'
+              }`}
+            >
+              <div
+                className={`text-sm font-bold ${
+                  studyCorrect ? 'text-emerald-300' : 'text-rose-300'
+                }`}
+              >
+                {studyCorrect
+                  ? '¡Respuesta correcta!'
+                  : `Incorrecta · Respuesta(s): ${question.correctAnswers.join(', ')}`}
+              </div>
+              {localized.explanation ? (
+                <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-slate-200 md:text-sm">
+                  {localized.explanation}
+                </p>
+              ) : (
+                <p className="mt-2 text-xs text-slate-400">
+                  Esta pregunta no incluye explicación adicional en el banco fuente.
+                </p>
+              )}
+            </div>
+          )}
+
+          {/* Desktop Prev/Next Bar */}
+          <div className="hidden items-center justify-between pt-2 lg:flex">
+            <button
+              type="button"
+              disabled={currentIdx === 0}
+              onClick={() => setCurrentIdx((i) => Math.max(0, i - 1))}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-4 py-2.5 text-xs font-semibold text-slate-200 hover:bg-slate-800 disabled:opacity-40"
+            >
+              <ChevronLeft className="h-4 w-4" />
+              Anterior
+            </button>
+            <span className="text-[11px] text-slate-500">
+              Atajos: ← / → navegar · F marcar · L idioma EN/ES
+            </span>
+            {currentIdx < slot.questionIds.length - 1 ? (
+              <button
+                type="button"
+                onClick={() =>
+                  setCurrentIdx((i) => Math.min(slot.questionIds.length - 1, i + 1))
+                }
+                className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-5 py-2.5 text-xs font-bold text-slate-950 hover:bg-amber-400"
+              >
+                Siguiente
+                <ChevronRight className="h-4 w-4" />
+              </button>
             ) : (
-              <p className="mt-2 text-xs text-slate-400">
-                Esta pregunta no incluye explicación adicional en el banco fuente.
-              </p>
+              <button
+                type="button"
+                onClick={() => setShowFinishConfirm(true)}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-5 py-2.5 text-xs font-bold text-slate-950 hover:bg-emerald-400"
+              >
+                <Send className="h-3.5 w-3.5" />
+                Finalizar Examen
+              </button>
             )}
           </div>
-        )}
-      </main>
+        </main>
 
-      {/* Bottom Action Bar */}
-      <footer className="fixed bottom-0 left-0 right-0 z-20 border-t border-slate-800 bg-slate-900/95 backdrop-blur-md safe-bottom">
-        <div className="mx-auto flex max-w-lg items-center justify-between gap-2 px-3 py-2.5">
+        {/* Desktop Sticky Navigator Sidebar */}
+        <aside className="hidden w-72 shrink-0 lg:block">
+          <div className="sticky top-20 space-y-4 rounded-2xl border border-slate-800 bg-slate-900/90 p-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300">
+                Mapa de preguntas
+              </h3>
+              <span className="text-xs font-bold text-amber-400">
+                {answeredCount}/{slot.questionIds.length}
+              </span>
+            </div>
+
+            <div className="max-h-[54vh] overflow-y-auto pr-1">
+              {renderQuestionGridTiles()}
+            </div>
+
+            <div className="flex items-center justify-between border-t border-slate-800 pt-2.5 text-[10px] text-slate-400">
+              <span className="inline-flex items-center gap-1">
+                <span className="h-2 w-2 rounded-full bg-emerald-400" /> Respondida
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <span className="h-2 w-2 rounded-full bg-amber-400" /> Marcada
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <span className="h-2 w-2 rounded-full bg-slate-600" /> Pendiente
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowFinishConfirm(true)}
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 py-2.5 text-xs font-bold text-slate-950 hover:bg-emerald-400"
+            >
+              <Send className="h-3.5 w-3.5" />
+              Finalizar y Calificar
+            </button>
+          </div>
+        </aside>
+      </div>
+
+      {/* Mobile / Tablet Bottom Action Bar */}
+      <footer className="fixed bottom-0 left-0 right-0 z-20 border-t border-slate-800 bg-slate-900/95 backdrop-blur-md safe-bottom lg:hidden">
+        <div className="mx-auto flex max-w-2xl items-center justify-between gap-2 px-3 py-2.5">
           <button
             type="button"
             disabled={currentIdx === 0}
@@ -403,9 +577,9 @@ export function ExamRunner({
         </div>
       </footer>
 
-      {/* Question Grid Drawer */}
+      {/* Mobile Question Grid Drawer */}
       {showGrid && (
-        <div className="fixed inset-0 z-50 flex flex-col justify-end bg-black/75">
+        <div className="fixed inset-0 z-50 flex flex-col justify-end bg-black/75 lg:hidden">
           <div className="max-h-[82vh] w-full rounded-t-3xl border-t border-slate-800 bg-slate-900 p-4 safe-bottom">
             <div className="mx-auto max-w-lg">
               <div className="flex items-center justify-between pb-3">
@@ -421,34 +595,8 @@ export function ExamRunner({
                 </button>
               </div>
 
-              <div className="grid max-h-[52vh] grid-cols-7 gap-2 overflow-y-auto py-1">
-                {slot.questionIds.map((qId, idx) => {
-                  const isAnswered = (answers[qId]?.length ?? 0) > 0;
-                  const flagged = flaggedIds.includes(qId);
-                  const isCurrent = idx === currentIdx;
-                  return (
-                    <button
-                      key={qId}
-                      type="button"
-                      onClick={() => {
-                        setCurrentIdx(idx);
-                        setShowGrid(false);
-                      }}
-                      className={`relative flex h-10 items-center justify-center rounded-xl text-xs font-bold transition ${
-                        isCurrent
-                          ? 'ring-2 ring-amber-400 bg-amber-500 text-slate-950'
-                          : isAnswered
-                          ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                          : 'bg-slate-800 text-slate-400'
-                      }`}
-                    >
-                      {idx + 1}
-                      {flagged && (
-                        <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-amber-400" />
-                      )}
-                    </button>
-                  );
-                })}
+              <div className="max-h-[52vh] overflow-y-auto py-1">
+                {renderQuestionGridTiles(() => setShowGrid(false))}
               </div>
 
               <button

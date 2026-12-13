@@ -1,53 +1,51 @@
-# CertiPrep — Simulador Móvil de Exámenes de Certificación
+# CertiPrep — Simulador Multi-Dispositivo de Exámenes de Certificación
 
 **Autor:** Roberto Cabrera (`roberto.cabrera@iteraprocess.com`) — Itera Process
 
-Aplicación móvil offline (Android APK) construida con **React + TypeScript + Vite + Tailwind CSS + Capacitor 7** para practicar exámenes de certificación sin repetir preguntas entre simulaciones.
+Aplicación profesional **bilingüe (EN / ES)** y **multi-dispositivo** (Android APK, Tablet, Web y PWA instalable) construida con **React + TypeScript + Vite + Tailwind CSS + Capacitor 7** para practicar exámenes de certificación sin repetir preguntas entre simulaciones.
 
 ---
 
 ## Características principales
 
-- **Motor de Ciclos sin Repetición (0% overlap):** Toma el banco completo de preguntas (por ejemplo, 966 preguntas de AWS `SAA-C03`), las baraja con Fisher-Yates y las particiona en simulaciones disjuntas de 65 preguntas (15 simulaciones cubriendo el 100% del banco). Al terminar un ciclo, puedes iniciar un nuevo ciclo rebarajado conservando tu historial.
-- **Multi-certificación:** Selecciona el tipo de examen desde la pestaña **Certificaciones**. Puedes agregar nuevos bancos de preguntas:
-  - **En la app (en tu celular):** Botón **Importar** -> selecciona un archivo `.json` con el formato estándar.
-  - **En el repositorio:** Coloca un nuevo `.json` en `src/data/certifications/` y se registra automáticamente.
-- **Dos modos de práctica:**
-  - **Modo Examen Real:** Temporizador (130 min proporcionales), marcado de preguntas, mapa de navegación y calificación al finalizar (incluye puntaje escalado tipo AWS 100–1000).
-  - **Modo Estudio:** Verificación inmediata por pregunta con explicación detallada.
-- **100% Offline:** Persistencia local mediante **IndexedDB** (soporta múltiples bancos grandes sin límites de `localStorage`) e imágenes embebidas localmente.
+- **Cambio de idioma en vivo (`EN | ES`):** Todas las 966 preguntas de AWS `SAA-C03` (enunciados, alternativas y explicaciones) están disponibles en **Inglés y Español** offline. Puedes alternar el idioma en cualquier momento dentro de una simulación activa o en la revisión de resultados sin perder tu progreso, respuestas, marcas ni temporizador.
+- **Motor de Ciclos sin Repetición (0% overlap):** Toma el banco completo de preguntas, las baraja con Fisher-Yates y las particiona en simulaciones disjuntas de 65 preguntas (**15 simulaciones: 14 de 65 + 1 de 56**, cubriendo el 100% del banco). Al terminar un ciclo puedes iniciar uno nuevo conservando tu historial.
+- **Multi-dispositivo (Móvil, Tablet y Web PWA):**
+  - **Móvil:** Navegación inferior, barra superior compacta, visor ampliable de diagramas y soporte para botón atrás de Android.
+  - **Tablet y Web Escritorio:** Barra lateral persistente, vista dividida (*split-pane*) en el simulador con el mapa de 65 preguntas siempre visible y atajos de teclado (`←` / `→` navegar, `F` marcar, `L` cambiar idioma `EN/ES`).
+  - **PWA Instalable:** Manifiesto e íconos listos para instalar desde Chrome/Edge/Safari o desplegar en **GitHub Pages**.
+- **Multi-certificación:** Selecciona el tipo de examen desde **Certificaciones** o importa nuevos bancos `.json` directamente desde el dispositivo (persistidos en **IndexedDB**).
+- **Modos Examen Real y Estudio:** Temporizador proporcional (130 min) con puntaje escalado tipo AWS (100–1000), o verificación inmediata con explicación detallada.
 
 ---
 
 ## Cómo instalar la APK en Android
 
-1. Descarga el archivo `.apk` desde `releases/CertiPrep-AWS-v1.0.0.apk` (local) o desde el artefacto generado por **GitHub Actions** (`Build Android APK`).
-2. Transfiérelo a tu teléfono Android y ábrelo.
-3. Si Android lo solicita, habilita **"Instalar aplicaciones de orígenes desconocidos"** para tu navegador o gestor de archivos.
+1. Descarga `releases/CertiPrep-v1.1.0.apk` (local) o el artefacto de **GitHub Actions** (`Build Android APK`).
+2. Transfiérelo a tu teléfono o tablet Android y ábrelo.
+3. Si Android lo solicita, habilita **"Instalar aplicaciones de orígenes desconocidos"**.
 
 ---
 
-## Cómo agregar un nuevo banco de preguntas desde PDF
+## Cómo agregar y traducir un nuevo banco de preguntas
 
-Usa el script incluido `scripts/parse_pdf_to_bank.py` (requiere Python 3.12+ y `pymupdf`):
-
-```bash
-python scripts/parse_pdf_to_bank.py \
-  --pdf RUTA/A/TU_EXAMEN.pdf \
-  --out src/data/certifications/dva-c02.json \
-  --images-dir public/assets/questions/dva-c02 \
-  --images-prefix assets/questions/dva-c02 \
-  --id aws-dva-c02 \
-  --code DVA-C02 \
-  --name "AWS Certified Developer – Associate" \
-  --provider AWS \
-  --level Associate \
-  --questions-per-exam 65 \
-  --duration 130 \
-  --passing-score 72
-```
-
-Luego puedes importar ese `.json` directamente desde el celular o hacer `npm run build` y regenerar la APK.
+1. Extrae un PDF a JSON:
+   ```bash
+   python scripts/parse_pdf_to_bank.py \
+     --pdf RUTA/A/TU_EXAMEN.pdf \
+     --out src/data/certifications/dva-c02.json \
+     --images-dir public/assets/questions/dva-c02 \
+     --images-prefix assets/questions/dva-c02 \
+     --id aws-dva-c02 \
+     --code DVA-C02 \
+     --name "AWS Certified Developer – Associate"
+   ```
+2. (Opcional) Genera el paquete de traducción al español:
+   ```bash
+   python scripts/translate_bank.py \
+     --input src/data/certifications/dva-c02.json \
+     --output src/data/certifications/dva-c02.es.json
+   ```
 
 ---
 
@@ -55,8 +53,8 @@ Luego puedes importar ese `.json` directamente desde el celular o hacer `npm run
 
 ```bash
 npm install
-npm test          # Ejecuta pruebas unitarias (Vitest)
-npm run dev       # Servidor de desarrollo web
-npm run build     # Verificación TypeScript + build de producción
+npm test          # Pruebas unitarias (Vitest)
+npm run dev       # Servidor web local
+npm run build     # Verificación TypeScript + build de producción (dist/)
 npx cap sync android
 ```

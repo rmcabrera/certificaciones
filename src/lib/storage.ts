@@ -142,6 +142,10 @@ export function validateCertificationBank(raw: unknown): BankValidationResult {
     }
     const id = typeof q.id === 'string' && q.id.trim() ? q.id : `q-${i + 1}`;
     const num = typeof q.number === 'number' ? q.number : i + 1;
+    const translations =
+      q.translations && typeof q.translations === 'object'
+        ? (q.translations as Question['translations'])
+        : undefined;
     normalizedQuestions.push({
       id,
       number: num,
@@ -157,6 +161,7 @@ export function validateCertificationBank(raw: unknown): BankValidationResult {
           : q.correctAnswers.length,
       explanation: typeof q.explanation === 'string' ? q.explanation : undefined,
       images: Array.isArray(q.images) ? q.images.map(String) : undefined,
+      translations,
     });
   }
 

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { getBuiltInCertifications } from '../data/certifications/registry';
 import saaC03 from '../data/certifications/saa-c03.json';
 import type { CertificationBank } from '../types/exam';
+import { getLocalizedQuestion } from './localization';
 import {
   createCycle,
   gradeSimulation,
@@ -74,7 +76,6 @@ describe('simulationEngine', () => {
     for (const q of bank.questions) {
       answers[q.id] = [...q.correctAnswers];
     }
-    // Make one wrong
     answers['q-2'] = ['D'];
     const result = gradeSimulation(
       bank.questions.map((q) => q.id),
@@ -98,5 +99,21 @@ describe('simulationEngine', () => {
     const covered = new Set(cycle.simulations.flatMap((s) => s.questionIds));
     expect(covered.size).toBe(bank.questions.length);
     expect(cycle.simulations).toHaveLength(Math.ceil(bank.questions.length / 65));
+  });
+
+  it('loads EN and ES translations for all 966 SAA-C03 questions preserving option keys', () => {
+    const certs = getBuiltInCertifications();
+    const saa = certs.find((c) => c.id === 'aws-saa-c03');
+    expect(saa).toBeDefined();
+    expect(saa?.availableLanguages).toContain('en');
+    expect(saa?.availableLanguages).toContain('es');
+
+    for (const q of saa!.questions) {
+      const en = getLocalizedQuestion(q, 'en');
+      const es = getLocalizedQuestion(q, 'es');
+      expect(es.isTranslated).toBe(true);
+      expect(es.prompt.trim().length).toBeGreaterThan(0);
+      expect(es.options.map((o) => o.key)).toEqual(en.options.map((o) => o.key));
+    }
   });
 });

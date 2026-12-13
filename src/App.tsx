@@ -1,10 +1,13 @@
 import { StatusBar, Style } from '@capacitor/status-bar';
+import { ShieldCheck } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { BottomNav, type MainTab } from './components/BottomNav';
 import { CertificationsView } from './components/CertificationsView';
 import { ExamRunner } from './components/ExamRunner';
 import { HistoryView } from './components/HistoryView';
+import { LanguageToggle } from './components/LanguageToggle';
 import { ResultsView } from './components/ResultsView';
+import { SideNav } from './components/SideNav';
 import { SimulationsView } from './components/SimulationsView';
 import { getBuiltInCertifications } from './data/certifications/registry';
 import { createCycle, gradeSimulation } from './lib/simulationEngine';
@@ -22,6 +25,7 @@ import type {
   CertificationBank,
   CertificationCycle,
   Question,
+  QuestionLanguage,
   SimulationMode,
   SimulationSlot,
 } from './types/exam';
@@ -38,6 +42,18 @@ type ActiveScreen =
       flaggedIds: string[];
     };
 
+const LANG_STORAGE_KEY = 'certiprep-lang';
+
+function readInitialLanguage(): QuestionLanguage {
+  try {
+    const saved = localStorage.getItem(LANG_STORAGE_KEY);
+    if (saved === 'en' || saved === 'es') return saved;
+  } catch {
+    // ignore storage access issues
+  }
+  return 'es';
+}
+
 export function App() {
   const builtIn = useMemo(() => getBuiltInCertifications(), []);
   const [customBanks, setCustomBanks] = useState<CertificationBank[]>([]);
@@ -48,6 +64,7 @@ export function App() {
   );
   const [activeTab, setActiveTab] = useState<MainTab>('certifications');
   const [screen, setScreen] = useState<ActiveScreen>({ type: 'tabs' });
+  const [language, setLanguage] = useState<QuestionLanguage>(readInitialLanguage);
   const [ready, setReady] = useState(false);
 
   const certifications = useMemo(
@@ -55,13 +72,20 @@ export function App() {
     [builtIn, customBanks]
   );
 
-  // Configure Android status bar cleanly on mount
+  const handleChangeLanguage = (lang: QuestionLanguage) => {
+    setLanguage(lang);
+    try {
+      localStorage.setItem(LANG_STORAGE_KEY, lang);
+    } catch {
+      // ignore
+    }
+  };
+
   useEffect(() => {
     StatusBar.setStyle({ style: Style.Dark }).catch(() => {});
     StatusBar.setBackgroundColor({ color: '#0F172A' }).catch(() => {});
   }, []);
 
-  // Load persisted IndexedDB state and ensure every cert has an active cycle
   useEffect(() => {
     let mounted = true;
     (async () => {
@@ -264,6 +288,8 @@ export function App() {
           bank={cert}
           slot={slot}
           questionsById={getQuestionsMap(cert)}
+          language={language}
+          onChangeLanguage={handleChangeLanguage}
           onSaveProgress={(updated) => updateSlotInCycle(cert.id, updated)}
           onPauseExit={async (updated) => {
             await updateSlotInCycle(cert.id, updated);
@@ -279,8 +305,8 @@ export function App() {
     const cert = certifications.find((c) => c.id === screen.certId);
     if (cert) {
       return (
-        <div className="min-h-screen bg-slate-950 px-4 pt-4 safe-top">
-          <div className="mx-auto max-w-lg">
+        <div className="min-h-screen bg-slate-950 px-4 pt-4 safe-top md:px-8 md:pt-6">
+          <div className="mx-auto max-w-5xl">
             <ResultsView
               bank={cert}
               simulationIndex={screen.simIndex}
@@ -288,6 +314,8 @@ export function App() {
               answers={screen.answers}
               flaggedIds={screen.flaggedIds}
               questionsById={getQuestionsMap(cert)}
+              language={language}
+              onChangeLanguage={handleChangeLanguage}
               onBack={() => setScreen({ type: 'tabs' })}
             />
           </div>
@@ -297,8 +325,29 @@ export function App() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 safe-top">
-      <div className="mx-auto max-w-lg px-4 pt-4">
+    <div className="min-h-screen bg-slate-950 text-slate-100 md:pl-64">
+      <SideNav
+        activeTab={activeTab}
+        onChange={setActiveTab}
+        selectedCert={selectedCert}
+        language={language}
+        onChangeLanguage={handleChangeLanguage}
+      />
+
+      {/* Mobile Top Brand Bar */}
+      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-slate-800/80 bg-slate-950/90 px-4 py-2.5 backdrop-blur-md safe-top md:hidden">
+        <div className="flex items-center gap-2">
+          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-amber-400 to-amber-600 text-slate-950">
+            <ShieldCheck className="h-4 w-4 stroke-[2.4]" />
+          </div>
+          <span className="text-sm font-extrabold tracking-tight text-white">
+            CertiPrep
+          </span>
+        </div>
+        <LanguageToggle language={language} onChange={handleChangeLanguage} compact />
+      </header>
+
+      <div className="mx-auto max-w-6xl px-4 pt-4 md:px-8 md:pt-8">
         {activeTab === 'certifications' && (
           <CertificationsView
             certifications={certifications}

@@ -120,7 +120,7 @@ export function SimulationsView({
       </div>
 
       {/* Simulation List */}
-      <div className="space-y-2.5">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {cycle.simulations.map((sim) => {
           const isCompleted = sim.status === 'completed';
           const isInProgress = sim.status === 'in_progress';

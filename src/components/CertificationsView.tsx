@@ -130,7 +130,7 @@ export function CertificationsView({
         </button>
       </div>
 
-      <div className="space-y-3">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
         {certifications.map((cert) => {
           const cycle = cycles[cert.id];
           const totalSims = cycle
@@ -167,6 +167,11 @@ export function CertificationsView({
                     <span className="rounded-md bg-slate-800 px-2 py-0.5 text-[11px] font-semibold text-slate-200">
                       {cert.code}
                     </span>
+                    {cert.availableLanguages?.includes('es') && (
+                      <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">
+                        EN / ES
+                      </span>
+                    )}
                     {!cert.isBuiltIn && (
                       <span className="rounded-md bg-sky-500/20 px-2 py-0.5 text-[11px] font-medium text-sky-300">
                         Personalizado

@@ -1,3 +1,11 @@
+export type QuestionLanguage = 'en' | 'es';
+
+export interface QuestionTranslation {
+  prompt: string;
+  options: Record<string, string>;
+  explanation?: string;
+}
+
 export interface QuestionOption {
   key: string;
   text: string;
@@ -12,6 +20,7 @@ export interface Question {
   selectCount: number;
   explanation?: string;
   images?: string[];
+  translations?: Partial<Record<QuestionLanguage, QuestionTranslation>>;
 }
 
 export interface CertificationBank {
@@ -27,6 +36,7 @@ export interface CertificationBank {
   totalQuestions: number;
   questions: Question[];
   isBuiltIn?: boolean;
+  availableLanguages?: QuestionLanguage[];
 }
 
 export type SimulationMode = 'exam' | 'study';

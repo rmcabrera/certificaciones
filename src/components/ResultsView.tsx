@@ -1,7 +1,9 @@
 import { ArrowLeft, Award, CheckCircle2, XCircle } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { getLocalizedQuestion } from '../lib/localization';
 import { gradeSimulation, isAnswerCorrect } from '../lib/simulationEngine';
-import type { CertificationBank, Question } from '../types/exam';
+import type { CertificationBank, Question, QuestionLanguage } from '../types/exam';
+import { LanguageToggle } from './LanguageToggle';
 
 interface ResultsViewProps {
   bank: CertificationBank;
@@ -10,6 +12,8 @@ interface ResultsViewProps {
   answers: Record<string, string[]>;
   flaggedIds: string[];
   questionsById: Map<string, Question>;
+  language: QuestionLanguage;
+  onChangeLanguage: (lang: QuestionLanguage) => void;
   onBack: () => void;
 }
 
@@ -22,6 +26,8 @@ export function ResultsView({
   answers,
   flaggedIds,
   questionsById,
+  language,
+  onChangeLanguage,
   onBack,
 }: ResultsViewProps) {
   const [filter, setFilter] = useState<ReviewFilter>('all');
@@ -52,18 +58,22 @@ export function ResultsView({
 
   return (
     <div className="space-y-4 pb-16">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-300"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-300 hover:bg-slate-800"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           Volver
         </button>
-        <span className="text-xs font-semibold text-slate-400">
-          {bank.code} · Simulación {simulationIndex}
-        </span>
+
+        <div className="flex items-center gap-2.5">
+          <span className="text-xs font-semibold text-slate-400">
+            {bank.code} · Simulación {simulationIndex}
+          </span>
+          <LanguageToggle language={language} onChange={onChangeLanguage} compact />
+        </div>
       </div>
 
       {/* Score Summary */}
@@ -94,7 +104,7 @@ export function ResultsView({
           {bank.passingScore}%)
         </div>
 
-        <div className="mt-4 grid grid-cols-3 gap-2 text-xs">
+        <div className="mx-auto mt-4 grid max-w-md grid-cols-3 gap-2 text-xs">
           <div className="rounded-xl bg-slate-950/60 p-2">
             <div className="font-bold text-emerald-400">{grade.correctCount}</div>
             <div className="text-[10px] text-slate-400">Correctas</div>
@@ -129,7 +139,7 @@ export function ResultsView({
             className={`shrink-0 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
               filter === id
                 ? 'bg-amber-500 text-slate-950'
-                : 'bg-slate-900 text-slate-300 border border-slate-800'
+                : 'border border-slate-800 bg-slate-900 text-slate-300'
             }`}
           >
             {label}
@@ -144,82 +154,85 @@ export function ResultsView({
             No hay preguntas en este filtro.
           </div>
         ) : (
-          items.map(({ idx, q, userAns, correct }) => (
-            <div
-              key={q.id}
-              className="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 space-y-3"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-bold text-slate-400">
-                  Pregunta {idx} (Banco #{q.number})
-                </span>
-                <span
-                  className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-bold ${
-                    correct
-                      ? 'bg-emerald-500/20 text-emerald-300'
-                      : 'bg-rose-500/20 text-rose-300'
-                  }`}
-                >
-                  {correct ? (
-                    <CheckCircle2 className="h-3.5 w-3.5" />
-                  ) : (
-                    <XCircle className="h-3.5 w-3.5" />
-                  )}
-                  {correct ? 'Correcta' : 'Incorrecta'}
-                </span>
-              </div>
-
-              <p className="whitespace-pre-line text-sm leading-relaxed text-slate-100">
-                {q.prompt}
-              </p>
-
-              {q.images && q.images.length > 0 && (
-                <div className="space-y-1.5">
-                  {q.images.map((src) => (
-                    <img
-                      key={src}
-                      src={`./${src}`}
-                      alt="Imagen de pregunta"
-                      className="max-h-48 rounded-lg bg-white p-1 object-contain"
-                    />
-                  ))}
+          items.map(({ idx, q, userAns, correct }) => {
+            const loc = getLocalizedQuestion(q, language);
+            return (
+              <div
+                key={q.id}
+                className="space-y-3 rounded-2xl border border-slate-800 bg-slate-900/80 p-4 md:p-5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-slate-400">
+                    Pregunta {idx} (Banco #{q.number})
+                  </span>
+                  <span
+                    className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-bold ${
+                      correct
+                        ? 'bg-emerald-500/20 text-emerald-300'
+                        : 'bg-rose-500/20 text-rose-300'
+                    }`}
+                  >
+                    {correct ? (
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                    ) : (
+                      <XCircle className="h-3.5 w-3.5" />
+                    )}
+                    {correct ? 'Correcta' : 'Incorrecta'}
+                  </span>
                 </div>
-              )}
 
-              <div className="space-y-1.5">
-                {q.options.map((opt) => {
-                  const isCorrectOpt = q.correctAnswers.includes(opt.key);
-                  const isUserOpt = userAns.includes(opt.key);
-                  let cls = 'border-slate-800 bg-slate-950/60 text-slate-300';
-                  if (isCorrectOpt) {
-                    cls = 'border-emerald-500/60 bg-emerald-500/15 text-emerald-200';
-                  } else if (isUserOpt && !isCorrectOpt) {
-                    cls = 'border-rose-500/60 bg-rose-500/15 text-rose-200';
-                  }
-                  return (
-                    <div
-                      key={opt.key}
-                      className={`flex items-start gap-2 rounded-xl border p-2.5 text-xs ${cls}`}
-                    >
-                      <span className="font-bold">{opt.key}.</span>
-                      <span className="flex-1">{opt.text}</span>
-                    </div>
-                  );
-                })}
-              </div>
+                <p className="whitespace-pre-line text-sm leading-relaxed text-slate-100 md:text-[15px]">
+                  {loc.prompt}
+                </p>
 
-              {q.explanation && (
-                <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
-                  <div className="text-[11px] font-bold uppercase text-amber-400">
-                    Explicación
+                {q.images && q.images.length > 0 && (
+                  <div className="space-y-1.5">
+                    {q.images.map((src) => (
+                      <img
+                        key={src}
+                        src={`./${src}`}
+                        alt="Imagen de pregunta"
+                        className="max-h-56 rounded-lg bg-white object-contain p-1"
+                      />
+                    ))}
                   </div>
-                  <p className="mt-1 whitespace-pre-line text-xs leading-relaxed text-slate-300">
-                    {q.explanation}
-                  </p>
+                )}
+
+                <div className="space-y-1.5">
+                  {loc.options.map((opt) => {
+                    const isCorrectOpt = q.correctAnswers.includes(opt.key);
+                    const isUserOpt = userAns.includes(opt.key);
+                    let cls = 'border-slate-800 bg-slate-950/60 text-slate-300';
+                    if (isCorrectOpt) {
+                      cls = 'border-emerald-500/60 bg-emerald-500/15 text-emerald-200';
+                    } else if (isUserOpt && !isCorrectOpt) {
+                      cls = 'border-rose-500/60 bg-rose-500/15 text-rose-200';
+                    }
+                    return (
+                      <div
+                        key={opt.key}
+                        className={`flex items-start gap-2 rounded-xl border p-2.5 text-xs md:text-sm ${cls}`}
+                      >
+                        <span className="font-bold">{opt.key}.</span>
+                        <span className="flex-1">{opt.text}</span>
+                      </div>
+                    );
+                  })}
                 </div>
-              )}
-            </div>
-          ))
+
+                {loc.explanation && (
+                  <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
+                    <div className="text-[11px] font-bold uppercase text-amber-400">
+                      Explicación
+                    </div>
+                    <p className="mt-1 whitespace-pre-line text-xs leading-relaxed text-slate-300 md:text-sm">
+                      {loc.explanation}
+                    </p>
+                  </div>
+                )}
+              </div>
+            );
+          })
         )}
       </div>
     </div>

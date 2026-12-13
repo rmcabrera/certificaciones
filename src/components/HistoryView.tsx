@@ -77,7 +77,7 @@ export function HistoryView({
       </div>
 
       {/* KPIs */}
-      <div className="grid grid-cols-2 gap-2.5">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <div className="rounded-2xl border border-slate-800 bg-slate-900/75 p-3.5">
           <div className="flex items-center gap-1.5 text-xs text-slate-400">
             <BarChart3 className="h-3.5 w-3.5 text-amber-400" />
