@@ -14,7 +14,7 @@ Aplicación profesional **bilingüe (EN / ES)** y **multi-dispositivo** (Android
   - **Móvil:** Navegación inferior, barra superior compacta, visor ampliable de diagramas y soporte para botón atrás de Android.
   - **Tablet y Web Escritorio:** Barra lateral persistente, vista dividida (*split-pane*) en el simulador con el mapa de 65 preguntas siempre visible y atajos de teclado (`←` / `→` navegar, `F` marcar, `L` cambiar idioma `EN/ES`).
   - **PWA Instalable:** Manifiesto e íconos listos para instalar desde Chrome/Edge/Safari o desplegar en **GitHub Pages**.
-- **Multi-certificación:** Selecciona el tipo de examen desde **Certificaciones** o importa nuevos bancos `.json` directamente desde el dispositivo (persistidos en **IndexedDB**).
+- **Navegación Multi-Nube (`Nubes → Exámenes → Simulaciones`):** Pantalla de inicio por proveedor de nube (**AWS**, **Azure**, **Google Cloud**, **Oracle Cloud** y proveedores personalizados), mostrando los exámenes cargados por cada nube con importación directa de nuevos bancos `.json` (persistidos en **IndexedDB**).
 - **Modos Examen Real y Estudio:** Temporizador proporcional (130 min) con puntaje escalado tipo AWS (100–1000), o verificación inmediata con explicación detallada.
 
 ---

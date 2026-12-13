@@ -1,4 +1,4 @@
-import { Award, History, Layers } from 'lucide-react';
+import { Cloud, History, Layers } from 'lucide-react';
 
 export type MainTab = 'certifications' | 'simulations' | 'history';
 
@@ -8,8 +8,8 @@ interface BottomNavProps {
 }
 
 export function BottomNav({ activeTab, onChange }: BottomNavProps) {
-  const items: { id: MainTab; label: string; icon: typeof Award }[] = [
-    { id: 'certifications', label: 'Certificaciones', icon: Award },
+  const items: { id: MainTab; label: string; icon: typeof Cloud }[] = [
+    { id: 'certifications', label: 'Nubes', icon: Cloud },
     { id: 'simulations', label: 'Simulaciones', icon: Layers },
     { id: 'history', label: 'Historial', icon: History },
   ];

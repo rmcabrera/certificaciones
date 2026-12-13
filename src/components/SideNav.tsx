@@ -1,4 +1,4 @@
-import { Award, History, Layers, ShieldCheck } from 'lucide-react';
+import { Cloud, History, Layers, ShieldCheck } from 'lucide-react';
 import type { CertificationBank, QuestionLanguage } from '../types/exam';
 import type { MainTab } from './BottomNav';
 import { LanguageToggle } from './LanguageToggle';
@@ -18,8 +18,8 @@ export function SideNav({
   language,
   onChangeLanguage,
 }: SideNavProps) {
-  const items: { id: MainTab; label: string; icon: typeof Award }[] = [
-    { id: 'certifications', label: 'Certificaciones', icon: Award },
+  const items: { id: MainTab; label: string; icon: typeof Cloud }[] = [
+    { id: 'certifications', label: 'Nubes y Exámenes', icon: Cloud },
     { id: 'simulations', label: 'Simulaciones', icon: Layers },
     { id: 'history', label: 'Historial', icon: History },
   ];

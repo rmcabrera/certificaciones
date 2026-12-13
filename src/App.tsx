@@ -3,6 +3,7 @@ import { ShieldCheck } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { BottomNav, type MainTab } from './components/BottomNav';
 import { CertificationsView } from './components/CertificationsView';
+import { CloudProvidersView } from './components/CloudProvidersView';
 import { ExamRunner } from './components/ExamRunner';
 import { HistoryView } from './components/HistoryView';
 import { LanguageToggle } from './components/LanguageToggle';
@@ -10,6 +11,7 @@ import { ResultsView } from './components/ResultsView';
 import { SideNav } from './components/SideNav';
 import { SimulationsView } from './components/SimulationsView';
 import { getBuiltInCertifications } from './data/certifications/registry';
+import { normalizeProviderId } from './data/providers';
 import { createCycle, gradeSimulation } from './lib/simulationEngine';
 import {
   addHistoryEntry,
@@ -61,6 +63,9 @@ export function App() {
   const [history, setHistory] = useState<AttemptHistoryEntry[]>([]);
   const [selectedCertId, setSelectedCertId] = useState<string>(
     builtIn[0]?.id ?? ''
+  );
+  const [selectedProviderId, setSelectedProviderId] = useState<string | null>(
+    null
   );
   const [activeTab, setActiveTab] = useState<MainTab>('certifications');
   const [screen, setScreen] = useState<ActiveScreen>({ type: 'tabs' });
@@ -159,6 +164,7 @@ export function App() {
     });
     setCycles((prev) => ({ ...prev, [bank.id]: newCycle }));
     setSelectedCertId(bank.id);
+    setSelectedProviderId(normalizeProviderId(bank.provider));
   };
 
   const handleDeleteCustomBank = async (id: string) => {
@@ -330,11 +336,18 @@ export function App() {
     }
   }
 
+  const handleTabChange = (tab: MainTab) => {
+    if (tab === 'certifications') {
+      setSelectedProviderId(null);
+    }
+    setActiveTab(tab);
+  };
+
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 md:pl-64">
       <SideNav
         activeTab={activeTab}
-        onChange={setActiveTab}
+        onChange={handleTabChange}
         selectedCert={selectedCert}
         language={language}
         onChangeLanguage={handleChangeLanguage}
@@ -354,11 +367,24 @@ export function App() {
       </header>
 
       <div className="mx-auto max-w-6xl px-4 pt-4 md:px-8 md:pt-8">
-        {activeTab === 'certifications' && (
-          <CertificationsView
+        {activeTab === 'certifications' && !selectedProviderId && (
+          <CloudProvidersView
             certifications={certifications}
+            cycles={cycles}
+            onSelectProvider={(pid) => setSelectedProviderId(pid)}
+            onImportBank={handleImportBank}
+          />
+        )}
+
+        {activeTab === 'certifications' && selectedProviderId && (
+          <CertificationsView
+            providerId={selectedProviderId}
+            certifications={certifications.filter(
+              (c) => normalizeProviderId(c.provider) === selectedProviderId
+            )}
             selectedId={selectedCert?.id ?? ''}
             cycles={cycles}
+            onBackToClouds={() => setSelectedProviderId(null)}
             onSelect={handleSelectCert}
             onImportBank={handleImportBank}
             onDeleteCustomBank={handleDeleteCustomBank}
@@ -369,7 +395,10 @@ export function App() {
           <SimulationsView
             bank={selectedCert}
             cycle={selectedCycle}
-            onChangeCertification={() => setActiveTab('certifications')}
+            onChangeCertification={() => {
+              setSelectedProviderId(normalizeProviderId(selectedCert.provider));
+              setActiveTab('certifications');
+            }}
             onStartSimulation={handleStartSimulation}
             onReviewSimulation={(simIndex) => {
               const slot = selectedCycle.simulations.find(
@@ -408,7 +437,7 @@ export function App() {
         )}
       </div>
 
-      <BottomNav activeTab={activeTab} onChange={setActiveTab} />
+      <BottomNav activeTab={activeTab} onChange={handleTabChange} />
     </div>
   );
 }
