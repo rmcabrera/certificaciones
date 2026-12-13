@@ -89,9 +89,9 @@ describe('simulationEngine', () => {
     expect(result.passed).toBe(true);
   });
 
-  it('generates 15 strictly disjoint simulations from real SAA-C03.json', () => {
+  it('generates strictly disjoint simulations covering all 983 questions from SAA-C03.json', () => {
     const bank = saaC03 as CertificationBank;
-    expect(bank.questions.length).toBeGreaterThanOrEqual(960);
+    expect(bank.questions.length).toBeGreaterThanOrEqual(980);
 
     const cycle = createCycle(bank, 1, 65);
     expect(verifyNoOverlap(cycle)).toBe(true);

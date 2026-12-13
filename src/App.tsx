@@ -100,8 +100,14 @@ export function App() {
         const allCerts = [...builtIn, ...loadedCustom];
         const nextCycles = { ...loadedCycles };
         for (const cert of allCerts) {
-          if (!nextCycles[cert.id]) {
-            const c = createCycle(cert, 1);
+          const existingCycle = nextCycles[cert.id];
+          const allPending =
+            existingCycle?.simulations.every((s) => s.status === 'pending') ?? false;
+          if (
+            !existingCycle ||
+            (allPending && existingCycle.totalQuestions !== cert.totalQuestions)
+          ) {
+            const c = createCycle(cert, existingCycle?.cycleNumber ?? 1);
             nextCycles[cert.id] = c;
             await saveCycle(c);
           }

@@ -25,7 +25,34 @@ MARKER_PREFIX = "[[[CP_"
 MARKER_SUFFIX = "]]]"
 
 
-def translate_text(text: str, sl: str = "en", tl: str = "es", retries: int = 5) -> str:
+def translate_mymemory(text: str, sl: str = "en", tl: str = "es") -> str:
+    # MyMemory GET query limit is ~500 chars per call; chunk long texts by sentence/newline
+    chunks: list[str] = []
+    buf = ""
+    for piece in re.split(r"(\n+|(?<=[.!?])\s+)", text):
+        if len(buf) + len(piece) > 450 and buf:
+            chunks.append(buf)
+            buf = piece
+        else:
+            buf += piece
+    if buf:
+        chunks.append(buf)
+
+    out: list[str] = []
+    for ch in chunks:
+        if not ch.strip():
+            out.append(ch)
+            continue
+        q = urllib.parse.quote(ch)
+        url = f"https://api.mymemory.translated.net/get?q={q}&langpair={sl}|{tl}&de=roberto.cabrera@iteraprocess.com"
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
+            out.append(payload["responseData"]["translatedText"])
+    return "".join(out).strip()
+
+
+def translate_text(text: str, sl: str = "en", tl: str = "es", retries: int = 3) -> str:
     if not text or not text.strip():
         return text
 
@@ -52,7 +79,14 @@ def translate_text(text: str, sl: str = "en", tl: str = "es", retries: int = 5) 
                 payload = json.loads(resp.read().decode("utf-8"))
                 translated = "".join(seg[0] for seg in payload[0] if seg and seg[0])
                 return translated.strip()
-        except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
+        except urllib.error.HTTPError as exc:
+            if exc.code == 429:
+                return translate_mymemory(text, sl=sl, tl=tl)
+            if attempt == retries - 1:
+                raise RuntimeError(f"Translation failed after {retries} attempts: {exc}") from exc
+            time.sleep(delay)
+            delay *= 1.8
+        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
             if attempt == retries - 1:
                 raise RuntimeError(f"Translation failed after {retries} attempts: {exc}") from exc
             time.sleep(delay)

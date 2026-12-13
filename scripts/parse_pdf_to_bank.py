@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import shutil
 import sys
 from pathlib import Path
 from typing import Any
@@ -181,33 +182,43 @@ def parse_pdf(
     if current_block is not None:
         blocks.append(current_block)
 
-    # Group blocks by question number and keep the answer-bearing block
-    by_number: dict[int, list[dict[str, Any]]] = {}
+    # Filter to answer-bearing blocks in sequential document order (never collapse
+    # distinct questions that share a reused printed number in the source PDF).
+    ans_blocks = []
     for blk in blocks:
-        by_number.setdefault(blk["number"], []).append(blk)
+        joined = clean_text_block("\n".join(blk["texts"]))
+        if ANSWER_LINE_RE.search(joined) or EXPLANATION_ANS_RE.search(joined):
+            ans_blocks.append(blk)
 
+    if images_dir.exists():
+        shutil.rmtree(images_dir)
     images_dir.mkdir(parents=True, exist_ok=True)
+
     questions: list[dict[str, Any]] = []
     errors: list[dict[str, Any]] = []
+    seen_prompt_sigs: set[str] = set()
+    dup_count = 0
 
-    for q_num in sorted(by_number.keys()):
-        candidates = by_number[q_num]
-        # Prefer the candidate block that contains an Answer line (or Explanation answer)
-        chosen = None
-        for cand in candidates:
-            joined = clean_text_block("\n".join(cand["texts"]))
-            if ANSWER_LINE_RE.search(joined) or EXPLANATION_ANS_RE.search(joined):
-                chosen = cand
-                break
-        if chosen is None:
-            errors.append({"number": q_num, "error": "No answer-bearing block found"})
+    for blk in ans_blocks:
+        source_num = blk["number"]
+        prelim = parse_block_to_question(source_num, blk["texts"], [])
+        if "error" in prelim:
+            errors.append(prelim)
             continue
 
-        # Extract embedded images from the chosen block's pages only (avoids duplicates)
+        sig = re.sub(r"\W+", "", prelim["prompt"].lower())[:160]
+        if sig in seen_prompt_sigs:
+            dup_count += 1
+            continue
+        seen_prompt_sigs.add(sig)
+
+        seq_num = len(questions) + 1
+
+        # Extract embedded images for this unique question
         image_paths: list[str] = []
         img_counter = 0
         seen_xrefs: set[int] = set()
-        for page_idx in chosen["pages"]:
+        for page_idx in blk["pages"]:
             page = doc[page_idx]
             for img_info in page.get_images(full=True):
                 xref = img_info[0]
@@ -218,38 +229,40 @@ def parse_pdf(
                 if pix.n - pix.alpha > 3:
                     pix = pymupdf.Pixmap(pymupdf.csRGB, pix)
                 img_counter += 1
-                filename = f"q{q_num}_{img_counter}.png"
+                filename = f"q{seq_num}_{img_counter}.png"
                 out_file = images_dir / filename
                 pix.save(str(out_file))
                 image_paths.append(f"{images_public_prefix.rstrip('/')}/{filename}")
 
-        parsed = parse_block_to_question(q_num, chosen["texts"], image_paths)
+        parsed = parse_block_to_question(seq_num, blk["texts"], image_paths)
         if "error" in parsed:
             errors.append(parsed)
             continue
 
         parsed.pop("has_answer", None)
+        parsed["sourceNumber"] = source_num
 
         # Validate parsed question
         opt_keys = {o["key"] for o in parsed["options"]}
         if not parsed["prompt"]:
-            errors.append({"number": q_num, "error": "Empty prompt"})
+            errors.append({"number": source_num, "error": "Empty prompt"})
             continue
         if len(parsed["options"]) < 2:
-            errors.append({"number": q_num, "error": f"Too few options: {len(parsed['options'])}"})
+            errors.append({"number": source_num, "error": f"Too few options: {len(parsed['options'])}"})
             continue
         if not parsed["correctAnswers"]:
-            errors.append({"number": q_num, "error": "Empty correctAnswers"})
+            errors.append({"number": source_num, "error": "Empty correctAnswers"})
             continue
         if not set(parsed["correctAnswers"]).issubset(opt_keys):
             errors.append({
-                "number": q_num,
+                "number": source_num,
                 "error": f"Answer keys {parsed['correctAnswers']} not in options {sorted(opt_keys)}",
             })
             continue
 
         questions.append(parsed)
 
+    print(f"Answer-bearing blocks: {len(ans_blocks)} | Exact duplicates skipped: {dup_count}")
     return questions, errors
 
 

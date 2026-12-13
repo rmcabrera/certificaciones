@@ -8,8 +8,8 @@ Aplicación profesional **bilingüe (EN / ES)** y **multi-dispositivo** (Android
 
 ## Características principales
 
-- **Cambio de idioma en vivo (`EN | ES`):** Todas las 966 preguntas de AWS `SAA-C03` (enunciados, alternativas y explicaciones) están disponibles en **Inglés y Español** offline. Puedes alternar el idioma en cualquier momento dentro de una simulación activa o en la revisión de resultados sin perder tu progreso, respuestas, marcas ni temporizador.
-- **Motor de Ciclos sin Repetición (0% overlap):** Toma el banco completo de preguntas, las baraja con Fisher-Yates y las particiona en simulaciones disjuntas de 65 preguntas (**15 simulaciones: 14 de 65 + 1 de 56**, cubriendo el 100% del banco). Al terminar un ciclo puedes iniciar uno nuevo conservando tu historial.
+- **Cambio de idioma en vivo (`EN | ES`):** Todas las **983 preguntas únicas** de AWS `SAA-C03` (enunciados, alternativas y explicaciones) están disponibles en **Inglés y Español** offline. Puedes alternar el idioma en cualquier momento dentro de una simulación activa o en la revisión de resultados sin perder tu progreso, respuestas, marcas ni temporizador.
+- **Motor de Ciclos sin Repetición (0% overlap):** Toma el banco completo de preguntas, las baraja con Fisher-Yates y las particiona en simulaciones disjuntas de 65 preguntas (**15 simulaciones completas de 65 = 975 preguntas + 1 simulación adicional de 8 preguntas**, cubriendo el 100% del banco). Al terminar un ciclo puedes iniciar uno nuevo conservando tu historial.
 - **Multi-dispositivo (Móvil, Tablet y Web PWA):**
   - **Móvil:** Navegación inferior, barra superior compacta, visor ampliable de diagramas y soporte para botón atrás de Android.
   - **Tablet y Web Escritorio:** Barra lateral persistente, vista dividida (*split-pane*) en el simulador con el mapa de 65 preguntas siempre visible y atajos de teclado (`←` / `→` navegar, `F` marcar, `L` cambiar idioma `EN/ES`).
