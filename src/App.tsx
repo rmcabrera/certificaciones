@@ -10,6 +10,7 @@ import { LanguageToggle } from './components/LanguageToggle';
 import { ResultsView } from './components/ResultsView';
 import { SideNav } from './components/SideNav';
 import { SimulationsView } from './components/SimulationsView';
+import { ThemeToggle, type ThemeMode } from './components/ThemeToggle';
 import { getBuiltInCertifications } from './data/certifications/registry';
 import { normalizeProviderId } from './data/providers';
 import { createCycle, gradeSimulation } from './lib/simulationEngine';
@@ -45,6 +46,7 @@ type ActiveScreen =
     };
 
 const LANG_STORAGE_KEY = 'certiprep-lang';
+const THEME_STORAGE_KEY = 'certiprep-theme';
 
 function readInitialLanguage(): QuestionLanguage {
   try {
@@ -54,6 +56,16 @@ function readInitialLanguage(): QuestionLanguage {
     // ignore storage access issues
   }
   return 'es';
+}
+
+function readInitialTheme(): ThemeMode {
+  try {
+    const saved = localStorage.getItem(THEME_STORAGE_KEY);
+    if (saved === 'light' || saved === 'dark') return saved;
+  } catch {
+    // ignore
+  }
+  return 'dark';
 }
 
 export function App() {
@@ -71,6 +83,7 @@ export function App() {
   const [activeTab, setActiveTab] = useState<MainTab>('clouds');
   const [screen, setScreen] = useState<ActiveScreen>({ type: 'tabs' });
   const [language, setLanguage] = useState<QuestionLanguage>(readInitialLanguage);
+  const [theme, setTheme] = useState<ThemeMode>(readInitialTheme);
   const [ready, setReady] = useState(false);
 
   const certifications = useMemo(
@@ -88,9 +101,20 @@ export function App() {
   };
 
   useEffect(() => {
-    StatusBar.setStyle({ style: Style.Dark }).catch(() => {});
-    StatusBar.setBackgroundColor({ color: '#0F172A' }).catch(() => {});
-  }, []);
+    const isDark = theme === 'dark';
+    document.documentElement.classList.toggle('dark', isDark);
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, theme);
+    } catch {
+      // ignore
+    }
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', isDark ? '#0F172A' : '#F8FAFC');
+    }
+    StatusBar.setStyle({ style: isDark ? Style.Dark : Style.Light }).catch(() => {});
+    StatusBar.setBackgroundColor({ color: isDark ? '#0F172A' : '#F8FAFC' }).catch(() => {});
+  }, [theme]);
 
   useEffect(() => {
     let mounted = true;
@@ -286,7 +310,7 @@ export function App() {
 
   if (!ready) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-950 text-sm text-slate-400">
+      <div className="flex min-h-screen items-center justify-center bg-slate-50 text-sm text-slate-500 dark:bg-slate-950 dark:text-slate-400">
         Cargando CertiPrep...
       </div>
     );
@@ -305,6 +329,8 @@ export function App() {
           questionsById={getQuestionsMap(cert)}
           language={language}
           onChangeLanguage={handleChangeLanguage}
+          theme={theme}
+          onChangeTheme={setTheme}
           onSaveProgress={(updated) => updateSlotInCycle(cert.id, updated)}
           onPauseExit={async (updated) => {
             await updateSlotInCycle(cert.id, updated);
@@ -320,7 +346,7 @@ export function App() {
     const cert = certifications.find((c) => c.id === screen.certId);
     if (cert) {
       return (
-        <div className="min-h-screen bg-slate-950 px-4 pt-4 safe-top md:px-8 md:pt-6">
+        <div className="min-h-screen bg-slate-50 px-4 pt-4 text-slate-900 safe-top dark:bg-slate-950 dark:text-slate-100 md:px-8 md:pt-6">
           <div className="mx-auto max-w-5xl">
             <ResultsView
               bank={cert}
@@ -331,6 +357,8 @@ export function App() {
               questionsById={getQuestionsMap(cert)}
               language={language}
               onChangeLanguage={handleChangeLanguage}
+              theme={theme}
+              onChangeTheme={setTheme}
               onBack={() => setScreen({ type: 'tabs' })}
             />
           </div>
@@ -348,7 +376,7 @@ export function App() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 md:pl-64">
+    <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 md:pl-64">
       <SideNav
         activeTab={activeTab}
         onChange={handleTabChange}
@@ -361,19 +389,24 @@ export function App() {
         }}
         language={language}
         onChangeLanguage={handleChangeLanguage}
+        theme={theme}
+        onChangeTheme={setTheme}
       />
 
       {/* Mobile Top Brand Bar */}
-      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-slate-800/80 bg-slate-950/90 px-4 py-2.5 backdrop-blur-md safe-top md:hidden">
+      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-slate-200 bg-white/95 px-4 py-2.5 backdrop-blur-md safe-top dark:border-slate-800/80 dark:bg-slate-950/90 md:hidden">
         <div className="flex items-center gap-2">
           <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-amber-400 to-amber-600 text-slate-950">
             <ShieldCheck className="h-4 w-4 stroke-[2.4]" />
           </div>
-          <span className="text-sm font-extrabold tracking-tight text-white">
+          <span className="text-sm font-extrabold tracking-tight text-slate-900 dark:text-white">
             CertiPrep
           </span>
         </div>
-        <LanguageToggle language={language} onChange={handleChangeLanguage} compact />
+        <div className="flex items-center gap-2">
+          <ThemeToggle theme={theme} onChange={setTheme} compact />
+          <LanguageToggle language={language} onChange={handleChangeLanguage} compact />
+        </div>
       </header>
 
       <div className="mx-auto max-w-6xl px-4 pt-4 md:px-8 md:pt-8">

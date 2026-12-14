@@ -4,6 +4,7 @@ import { getLocalizedQuestion } from '../lib/localization';
 import { gradeSimulation, isAnswerCorrect } from '../lib/simulationEngine';
 import type { CertificationBank, Question, QuestionLanguage } from '../types/exam';
 import { LanguageToggle } from './LanguageToggle';
+import { ThemeToggle, type ThemeMode } from './ThemeToggle';
 
 interface ResultsViewProps {
   bank: CertificationBank;
@@ -14,6 +15,8 @@ interface ResultsViewProps {
   questionsById: Map<string, Question>;
   language: QuestionLanguage;
   onChangeLanguage: (lang: QuestionLanguage) => void;
+  theme: ThemeMode;
+  onChangeTheme: (theme: ThemeMode) => void;
   onBack: () => void;
 }
 
@@ -28,6 +31,8 @@ export function ResultsView({
   questionsById,
   language,
   onChangeLanguage,
+  theme,
+  onChangeTheme,
   onBack,
 }: ResultsViewProps) {
   const [filter, setFilter] = useState<ReviewFilter>('all');
@@ -62,16 +67,17 @@ export function ResultsView({
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-300 hover:bg-slate-800"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           Volver
         </button>
 
-        <div className="flex items-center gap-2.5">
-          <span className="text-xs font-semibold text-slate-400">
+        <div className="flex items-center gap-2">
+          <span className="hidden text-xs font-semibold text-slate-500 dark:text-slate-400 sm:inline">
             {bank.code} · Simulación {simulationIndex}
           </span>
+          <ThemeToggle theme={theme} onChange={onChangeTheme} compact />
           <LanguageToggle language={language} onChange={onChangeLanguage} compact />
         </div>
       </div>
@@ -80,44 +86,60 @@ export function ResultsView({
       <div
         className={`rounded-2xl border p-5 text-center ${
           grade.passed
-            ? 'border-emerald-500/40 bg-emerald-500/10'
-            : 'border-rose-500/40 bg-rose-500/10'
+            ? 'border-emerald-500/40 bg-emerald-50 dark:bg-emerald-500/10'
+            : 'border-rose-500/40 bg-rose-50 dark:bg-rose-500/10'
         }`}
       >
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-950/60">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-white shadow-sm dark:bg-slate-950/60">
           <Award
-            className={`h-7 w-7 ${grade.passed ? 'text-emerald-400' : 'text-rose-400'}`}
+            className={`h-7 w-7 ${
+              grade.passed
+                ? 'text-emerald-600 dark:text-emerald-400'
+                : 'text-rose-600 dark:text-rose-400'
+            }`}
           />
         </div>
         <div
           className={`mt-2 text-lg font-extrabold tracking-wide ${
-            grade.passed ? 'text-emerald-300' : 'text-rose-300'
+            grade.passed
+              ? 'text-emerald-700 dark:text-emerald-300'
+              : 'text-rose-700 dark:text-rose-300'
           }`}
         >
           {grade.passed ? 'APROBADO' : 'NO APROBADO'}
         </div>
-        <div className="mt-1 text-3xl font-black text-white">
+        <div className="mt-1 text-3xl font-black text-slate-900 dark:text-white">
           {grade.scorePercent}%
         </div>
-        <div className="text-xs text-slate-300">
+        <div className="text-xs text-slate-600 dark:text-slate-300">
           Puntaje estimado: <strong>{grade.scaledScore}</strong> / 1000 (Mínimo{' '}
           {bank.passingScore}%)
         </div>
 
         <div className="mx-auto mt-4 grid max-w-md grid-cols-3 gap-2 text-xs">
-          <div className="rounded-xl bg-slate-950/60 p-2">
-            <div className="font-bold text-emerald-400">{grade.correctCount}</div>
-            <div className="text-[10px] text-slate-400">Correctas</div>
+          <div className="rounded-xl bg-white/80 p-2 dark:bg-slate-950/60">
+            <div className="font-bold text-emerald-600 dark:text-emerald-400">
+              {grade.correctCount}
+            </div>
+            <div className="text-[10px] text-slate-500 dark:text-slate-400">
+              Correctas
+            </div>
           </div>
-          <div className="rounded-xl bg-slate-950/60 p-2">
-            <div className="font-bold text-rose-400">
+          <div className="rounded-xl bg-white/80 p-2 dark:bg-slate-950/60">
+            <div className="font-bold text-rose-600 dark:text-rose-400">
               {grade.totalCount - grade.correctCount}
             </div>
-            <div className="text-[10px] text-slate-400">Incorrectas</div>
+            <div className="text-[10px] text-slate-500 dark:text-slate-400">
+              Incorrectas
+            </div>
           </div>
-          <div className="rounded-xl bg-slate-950/60 p-2">
-            <div className="font-bold text-slate-300">{grade.unansweredCount}</div>
-            <div className="text-[10px] text-slate-400">Sin responder</div>
+          <div className="rounded-xl bg-white/80 p-2 dark:bg-slate-950/60">
+            <div className="font-bold text-slate-700 dark:text-slate-300">
+              {grade.unansweredCount}
+            </div>
+            <div className="text-[10px] text-slate-500 dark:text-slate-400">
+              Sin responder
+            </div>
           </div>
         </div>
       </div>
@@ -139,7 +161,7 @@ export function ResultsView({
             className={`shrink-0 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
               filter === id
                 ? 'bg-amber-500 text-slate-950'
-                : 'border border-slate-800 bg-slate-900 text-slate-300'
+                : 'border border-slate-200 bg-white text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
             }`}
           >
             {label}
@@ -150,7 +172,7 @@ export function ResultsView({
       {/* Question Review Cards */}
       <div className="space-y-3">
         {items.length === 0 ? (
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/50 p-6 text-center text-xs text-slate-400">
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center text-xs text-slate-500 dark:border-slate-800 dark:bg-slate-900/50 dark:text-slate-400">
             No hay preguntas en este filtro.
           </div>
         ) : (
@@ -159,17 +181,17 @@ export function ResultsView({
             return (
               <div
                 key={q.id}
-                className="space-y-3 rounded-2xl border border-slate-800 bg-slate-900/80 p-4 md:p-5"
+                className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900/80 dark:shadow-none md:p-5"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-slate-400">
+                  <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
                     Pregunta {idx} (Banco #{q.number})
                   </span>
                   <span
                     className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-bold ${
                       correct
-                        ? 'bg-emerald-500/20 text-emerald-300'
-                        : 'bg-rose-500/20 text-rose-300'
+                        ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300'
+                        : 'bg-rose-50 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300'
                     }`}
                   >
                     {correct ? (
@@ -181,7 +203,7 @@ export function ResultsView({
                   </span>
                 </div>
 
-                <p className="whitespace-pre-line text-sm leading-relaxed text-slate-100 md:text-[15px]">
+                <p className="whitespace-pre-line text-sm leading-relaxed text-slate-900 dark:text-slate-100 md:text-[15px]">
                   {loc.prompt}
                 </p>
 
@@ -192,7 +214,7 @@ export function ResultsView({
                         key={src}
                         src={`./${src}`}
                         alt="Imagen de pregunta"
-                        className="max-h-56 rounded-lg bg-white object-contain p-1"
+                        className="max-h-56 rounded-lg border border-slate-200 bg-white object-contain p-1"
                       />
                     ))}
                   </div>
@@ -202,11 +224,14 @@ export function ResultsView({
                   {loc.options.map((opt) => {
                     const isCorrectOpt = q.correctAnswers.includes(opt.key);
                     const isUserOpt = userAns.includes(opt.key);
-                    let cls = 'border-slate-800 bg-slate-950/60 text-slate-300';
+                    let cls =
+                      'border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-300';
                     if (isCorrectOpt) {
-                      cls = 'border-emerald-500/60 bg-emerald-500/15 text-emerald-200';
+                      cls =
+                        'border-emerald-500/60 bg-emerald-50 text-emerald-900 dark:bg-emerald-500/15 dark:text-emerald-200';
                     } else if (isUserOpt && !isCorrectOpt) {
-                      cls = 'border-rose-500/60 bg-rose-500/15 text-rose-200';
+                      cls =
+                        'border-rose-500/60 bg-rose-50 text-rose-900 dark:bg-rose-500/15 dark:text-rose-200';
                     }
                     return (
                       <div
@@ -221,11 +246,11 @@ export function ResultsView({
                 </div>
 
                 {loc.explanation && (
-                  <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
-                    <div className="text-[11px] font-bold uppercase text-amber-400">
+                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950/70">
+                    <div className="text-[11px] font-bold uppercase text-amber-600 dark:text-amber-400">
                       Explicación
                     </div>
-                    <p className="mt-1 whitespace-pre-line text-xs leading-relaxed text-slate-300 md:text-sm">
+                    <p className="mt-1 whitespace-pre-line text-xs leading-relaxed text-slate-700 dark:text-slate-300 md:text-sm">
                       {loc.explanation}
                     </p>
                   </div>

@@ -124,30 +124,30 @@ export function ImportBankModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-4 sm:items-center">
-      <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900 p-5 shadow-2xl">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-4 backdrop-blur-sm sm:items-center">
+      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-slate-800 dark:bg-slate-900">
         <div className="flex items-center justify-between">
-          <h3 className="text-base font-bold text-white">
+          <h3 className="text-base font-bold text-slate-900 dark:text-white">
             Importar nuevo banco (JSON)
           </h3>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
+            className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-white"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <p className="mt-2 text-xs leading-relaxed text-slate-400">
-          Carga un archivo <code className="text-amber-400">.json</code> generado con{' '}
-          <code className="text-slate-200">scripts/parse_pdf_to_bank.py</code>. Se
+        <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+          Carga un archivo <code className="font-semibold text-amber-600 dark:text-amber-400">.json</code> generado con{' '}
+          <code className="text-slate-800 dark:text-slate-200">scripts/parse_pdf_to_bank.py</code>. Se
           almacenará offline en tu dispositivo y generará sus simulaciones sin repetición.
         </p>
 
         {/* Target Cloud Selector */}
         <div className="mt-4">
-          <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+          <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             Nube de destino
           </label>
           <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-5">
@@ -156,8 +156,8 @@ export function ImportBankModal({
               onClick={() => setTargetProvider('auto')}
               className={`rounded-xl border px-2 py-2 text-[11px] font-semibold transition ${
                 targetProvider === 'auto'
-                  ? 'border-amber-500 bg-amber-500/15 text-amber-300'
-                  : 'border-slate-800 bg-slate-950/60 text-slate-400 hover:text-slate-200'
+                  ? 'border-amber-500 bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                  : 'border-slate-200 bg-slate-50 text-slate-600 hover:text-slate-900 dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-400 dark:hover:text-slate-200'
               }`}
             >
               Auto
@@ -171,8 +171,8 @@ export function ImportBankModal({
                   onClick={() => setTargetProvider(p.id)}
                   className={`rounded-xl border px-2 py-2 text-[11px] font-semibold transition ${
                     active
-                      ? 'border-amber-500 bg-amber-500/15 text-white'
-                      : 'border-slate-800 bg-slate-950/60 text-slate-400 hover:text-slate-200'
+                      ? 'border-amber-500 bg-amber-500/15 text-slate-900 dark:text-white'
+                      : 'border-slate-200 bg-slate-50 text-slate-600 hover:text-slate-900 dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-400 dark:hover:text-slate-200'
                   }`}
                 >
                   {p.shortName.replace(' Cloud', '')}
@@ -183,14 +183,14 @@ export function ImportBankModal({
         </div>
 
         {errorMsg && (
-          <div className="mt-3 flex items-start gap-2 rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-300">
+          <div className="mt-3 flex items-start gap-2 rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-700 dark:text-rose-300">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
             <span>{errorMsg}</span>
           </div>
         )}
 
         {successMsg && (
-          <div className="mt-3 flex items-start gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3 text-xs text-emerald-300">
+          <div className="mt-3 flex items-start gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3 text-xs text-emerald-700 dark:text-emerald-300">
             <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
             <span>{successMsg}</span>
           </div>
@@ -216,7 +216,7 @@ export function ImportBankModal({
           <button
             type="button"
             onClick={downloadTemplate}
-            className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-800/70 py-2.5 text-xs font-medium text-slate-200 hover:bg-slate-800"
+            className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-100 py-2.5 text-xs font-medium text-slate-700 hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-200 dark:hover:bg-slate-800"
           >
             <Download className="h-4 w-4" />
             Descargar plantilla de ejemplo (.json)

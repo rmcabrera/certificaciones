@@ -22,6 +22,7 @@ import type {
   SimulationSlot,
 } from '../types/exam';
 import { LanguageToggle } from './LanguageToggle';
+import { ThemeToggle, type ThemeMode } from './ThemeToggle';
 
 interface ExamRunnerProps {
   bank: CertificationBank;
@@ -29,6 +30,8 @@ interface ExamRunnerProps {
   questionsById: Map<string, Question>;
   language: QuestionLanguage;
   onChangeLanguage: (lang: QuestionLanguage) => void;
+  theme: ThemeMode;
+  onChangeTheme: (theme: ThemeMode) => void;
   onSaveProgress: (updated: SimulationSlot) => void;
   onPauseExit: (updated: SimulationSlot) => void;
   onFinish: (finalSlot: SimulationSlot) => void;
@@ -51,6 +54,8 @@ export function ExamRunner({
   questionsById,
   language,
   onChangeLanguage,
+  theme,
+  onChangeTheme,
   onSaveProgress,
   onPauseExit,
   onFinish,
@@ -172,7 +177,7 @@ export function ExamRunner({
 
   if (!question) {
     return (
-      <div className="p-6 text-center text-sm text-rose-400">
+      <div className="p-6 text-center text-sm text-rose-600 dark:text-rose-400">
         No se encontró la pregunta.
       </div>
     );
@@ -233,10 +238,10 @@ export function ExamRunner({
             }}
             className={`relative flex h-9 items-center justify-center rounded-xl text-xs font-bold transition ${
               isCurrent
-                ? 'bg-amber-500 text-slate-950 ring-2 ring-amber-300'
+                ? 'bg-amber-500 text-slate-950 ring-2 ring-amber-400 dark:ring-amber-300'
                 : isAnswered
-                ? 'border border-emerald-500/40 bg-emerald-500/20 text-emerald-300'
-                : 'bg-slate-800 text-slate-400 hover:bg-slate-700'
+                ? 'border border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300'
+                : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-slate-700'
             }`}
           >
             {idx + 1}
@@ -250,45 +255,46 @@ export function ExamRunner({
   );
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-950 text-slate-100">
+    <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       {/* Sticky Top Bar */}
-      <header className="sticky top-0 z-20 border-b border-slate-800 bg-slate-900/95 backdrop-blur-md safe-top">
+      <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur-md safe-top dark:border-slate-800 dark:bg-slate-900/95">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2.5 md:px-6">
           <button
             type="button"
             onClick={() => onPauseExit(buildSnapshot())}
-            className="inline-flex items-center gap-1 rounded-xl border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-medium text-slate-200 active:scale-95"
+            className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-100 px-2.5 py-1.5 text-xs font-medium text-slate-700 active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
           >
             <Pause className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">Pausar</span>
           </button>
 
           <div className="min-w-0 text-center">
-            <div className="truncate text-[11px] font-semibold text-amber-400">
+            <div className="truncate text-[11px] font-semibold text-amber-600 dark:text-amber-400">
               {bank.code} · Simulación {slot.index}
             </div>
-            <div className="text-xs font-bold text-white">
+            <div className="text-xs font-bold text-slate-900 dark:text-white">
               Pregunta {currentIdx + 1} / {slot.questionIds.length}
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            {/* Live EN | ES Switch */}
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            {/* Live Theme & EN|ES Switches */}
+            <ThemeToggle theme={theme} onChange={onChangeTheme} compact />
             <LanguageToggle language={language} onChange={onChangeLanguage} compact />
 
             {slot.mode === 'exam' ? (
               <div
                 className={`inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 font-mono text-xs font-bold ${
                   remainingSeconds < 300
-                    ? 'bg-rose-500/20 text-rose-300'
-                    : 'bg-slate-800 text-slate-200'
+                    ? 'bg-rose-50 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300'
+                    : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200'
                 }`}
               >
                 <Clock className="h-3.5 w-3.5" />
                 {formatTime(remainingSeconds)}
               </div>
             ) : (
-              <span className="hidden rounded-xl bg-sky-500/15 px-2.5 py-1.5 text-[11px] font-semibold text-sky-300 sm:inline-flex">
+              <span className="hidden rounded-xl bg-sky-50 px-2.5 py-1.5 text-[11px] font-semibold text-sky-700 dark:bg-sky-500/15 dark:text-sky-300 sm:inline-flex">
                 Estudio
               </span>
             )}
@@ -296,13 +302,12 @@ export function ExamRunner({
         </div>
       </header>
 
-      {/* Main Content: Single column on mobile/tablet, Split-pane on desktop (lg+) */}
+      {/* Main Content */}
       <div className="mx-auto flex w-full max-w-6xl flex-1 gap-6 px-4 py-4 pb-28 md:px-6 lg:py-6 lg:pb-8">
         <main className="min-w-0 flex-1 space-y-4">
-          {/* Untranslated fallback notice */}
           {language !== 'en' && !localized.isTranslated && (
-            <div className="flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/90 px-3 py-2 text-xs text-slate-400">
-              <Info className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+            <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-900/90 dark:text-slate-400">
+              <Info className="h-3.5 w-3.5 shrink-0 text-amber-500 dark:text-amber-400" />
               <span>
                 Este banco no incluye traducción al español; mostrando pregunta original en inglés.
               </span>
@@ -312,11 +317,11 @@ export function ExamRunner({
           {/* Question Meta Row */}
           <div className="flex items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-md bg-slate-800 px-2 py-0.5 text-[11px] font-medium text-slate-300">
+              <span className="rounded-md bg-slate-200/70 px-2 py-0.5 text-[11px] font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-300">
                 Banco #{question.number}
               </span>
               {isMulti && (
-                <span className="rounded-md bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-300">
+                <span className="rounded-md bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
                   {language === 'es'
                     ? `Selecciona ${question.selectCount} opciones`
                     : `Choose ${question.selectCount} options`}
@@ -328,8 +333,8 @@ export function ExamRunner({
               onClick={toggleFlag}
               className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium transition ${
                 isFlagged
-                  ? 'bg-amber-500/20 text-amber-300'
-                  : 'bg-slate-900 text-slate-400 hover:text-slate-200'
+                  ? 'bg-amber-500/20 text-amber-700 dark:text-amber-300'
+                  : 'bg-slate-200/70 text-slate-600 hover:text-slate-900 dark:bg-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
               }`}
             >
               <Flag className={`h-3.5 w-3.5 ${isFlagged ? 'fill-current' : ''}`} />
@@ -338,8 +343,8 @@ export function ExamRunner({
           </div>
 
           {/* Prompt */}
-          <div className="rounded-2xl border border-slate-800/80 bg-slate-900/40 p-4 md:p-5">
-            <p className="whitespace-pre-line text-[15px] leading-relaxed text-slate-100 md:text-base">
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800/80 dark:bg-slate-900/40 dark:shadow-none md:p-5">
+            <p className="whitespace-pre-line text-[15px] leading-relaxed text-slate-900 dark:text-slate-100 md:text-base">
               {localized.prompt}
             </p>
           </div>
@@ -352,7 +357,7 @@ export function ExamRunner({
                   key={imgSrc}
                   type="button"
                   onClick={() => setZoomImage(`./${imgSrc}`)}
-                  className="group relative block w-full overflow-hidden rounded-xl border border-slate-700 bg-white p-2"
+                  className="group relative block w-full overflow-hidden rounded-xl border border-slate-200 bg-white p-2 shadow-sm dark:border-slate-700"
                 >
                   <img
                     src={`./${imgSrc}`}
@@ -375,19 +380,23 @@ export function ExamRunner({
               const isCorrectOpt = question.correctAnswers.includes(opt.key);
 
               let cardStyle =
-                'border-slate-800 bg-slate-900/80 text-slate-200 hover:border-slate-700';
-              let badgeStyle = 'bg-slate-800 text-slate-300';
+                'border-slate-200 bg-white text-slate-800 hover:border-slate-300 shadow-sm dark:border-slate-800 dark:bg-slate-900/80 dark:text-slate-200 dark:shadow-none dark:hover:border-slate-700';
+              let badgeStyle =
+                'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300';
 
               if (isCheckedInStudy) {
                 if (isCorrectOpt) {
-                  cardStyle = 'border-emerald-500/70 bg-emerald-500/15 text-emerald-100';
-                  badgeStyle = 'bg-emerald-500 text-slate-950';
+                  cardStyle =
+                    'border-emerald-500/70 bg-emerald-50 text-emerald-950 dark:bg-emerald-500/15 dark:text-emerald-100';
+                  badgeStyle = 'bg-emerald-500 text-white dark:text-slate-950';
                 } else if (isSelected && !isCorrectOpt) {
-                  cardStyle = 'border-rose-500/70 bg-rose-500/15 text-rose-100';
+                  cardStyle =
+                    'border-rose-500/70 bg-rose-50 text-rose-950 dark:bg-rose-500/15 dark:text-rose-100';
                   badgeStyle = 'bg-rose-500 text-white';
                 }
               } else if (isSelected) {
-                cardStyle = 'border-amber-500 bg-amber-500/15 text-white';
+                cardStyle =
+                  'border-amber-500 bg-amber-50 text-slate-950 dark:bg-amber-500/15 dark:text-white';
                 badgeStyle = 'bg-amber-500 text-slate-950';
               }
 
@@ -417,7 +426,7 @@ export function ExamRunner({
               type="button"
               disabled={selectedForCurrent.length === 0}
               onClick={verifyStudyQuestion}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-sky-500 py-3 text-sm font-bold text-slate-950 disabled:opacity-40"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-sky-500 py-3 text-sm font-bold text-white disabled:opacity-40 dark:text-slate-950"
             >
               <CheckCircle2 className="h-4 w-4" />
               Verificar respuesta
@@ -428,13 +437,15 @@ export function ExamRunner({
             <div
               className={`rounded-2xl border p-4 ${
                 studyCorrect
-                  ? 'border-emerald-500/40 bg-emerald-500/10'
-                  : 'border-rose-500/40 bg-rose-500/10'
+                  ? 'border-emerald-500/40 bg-emerald-50 dark:bg-emerald-500/10'
+                  : 'border-rose-500/40 bg-rose-50 dark:bg-rose-500/10'
               }`}
             >
               <div
                 className={`text-sm font-bold ${
-                  studyCorrect ? 'text-emerald-300' : 'text-rose-300'
+                  studyCorrect
+                    ? 'text-emerald-700 dark:text-emerald-300'
+                    : 'text-rose-700 dark:text-rose-300'
                 }`}
               >
                 {studyCorrect
@@ -442,11 +453,11 @@ export function ExamRunner({
                   : `Incorrecta · Respuesta(s): ${question.correctAnswers.join(', ')}`}
               </div>
               {localized.explanation ? (
-                <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-slate-200 md:text-sm">
+                <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-slate-700 dark:text-slate-200 md:text-sm">
                   {localized.explanation}
                 </p>
               ) : (
-                <p className="mt-2 text-xs text-slate-400">
+                <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
                   Esta pregunta no incluye explicación adicional en el banco fuente.
                 </p>
               )}
@@ -459,7 +470,7 @@ export function ExamRunner({
               type="button"
               disabled={currentIdx === 0}
               onClick={() => setCurrentIdx((i) => Math.max(0, i - 1))}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-4 py-2.5 text-xs font-semibold text-slate-200 hover:bg-slate-800 disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
             >
               <ChevronLeft className="h-4 w-4" />
               Anterior
@@ -493,12 +504,12 @@ export function ExamRunner({
 
         {/* Desktop Sticky Navigator Sidebar */}
         <aside className="hidden w-72 shrink-0 lg:block">
-          <div className="sticky top-20 space-y-4 rounded-2xl border border-slate-800 bg-slate-900/90 p-4">
+          <div className="sticky top-20 space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900/90 dark:shadow-none">
             <div className="flex items-center justify-between">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                 Mapa de preguntas
               </h3>
-              <span className="text-xs font-bold text-amber-400">
+              <span className="text-xs font-bold text-amber-600 dark:text-amber-400">
                 {answeredCount}/{slot.questionIds.length}
               </span>
             </div>
@@ -507,15 +518,15 @@ export function ExamRunner({
               {renderQuestionGridTiles()}
             </div>
 
-            <div className="flex items-center justify-between border-t border-slate-800 pt-2.5 text-[10px] text-slate-400">
+            <div className="flex items-center justify-between border-t border-slate-100 pt-2.5 text-[10px] text-slate-500 dark:border-slate-800 dark:text-slate-400">
               <span className="inline-flex items-center gap-1">
-                <span className="h-2 w-2 rounded-full bg-emerald-400" /> Respondida
+                <span className="h-2 w-2 rounded-full bg-emerald-500 dark:bg-emerald-400" /> Respondida
               </span>
               <span className="inline-flex items-center gap-1">
                 <span className="h-2 w-2 rounded-full bg-amber-400" /> Marcada
               </span>
               <span className="inline-flex items-center gap-1">
-                <span className="h-2 w-2 rounded-full bg-slate-600" /> Pendiente
+                <span className="h-2 w-2 rounded-full bg-slate-300 dark:bg-slate-600" /> Pendiente
               </span>
             </div>
 
@@ -532,13 +543,13 @@ export function ExamRunner({
       </div>
 
       {/* Mobile / Tablet Bottom Action Bar */}
-      <footer className="fixed bottom-0 left-0 right-0 z-20 border-t border-slate-800 bg-slate-900/95 backdrop-blur-md safe-bottom lg:hidden">
+      <footer className="fixed bottom-0 left-0 right-0 z-20 border-t border-slate-200 bg-white/95 backdrop-blur-md safe-bottom dark:border-slate-800 dark:bg-slate-900/95 lg:hidden">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-2 px-3 py-2.5">
           <button
             type="button"
             disabled={currentIdx === 0}
             onClick={() => setCurrentIdx((i) => Math.max(0, i - 1))}
-            className="inline-flex items-center gap-1 rounded-xl border border-slate-700 bg-slate-800 px-3 py-2.5 text-xs font-semibold text-slate-200 disabled:opacity-40"
+            className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-100 px-3 py-2.5 text-xs font-semibold text-slate-700 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
           >
             <ChevronLeft className="h-4 w-4" />
             Anterior
@@ -547,9 +558,9 @@ export function ExamRunner({
           <button
             type="button"
             onClick={() => setShowGrid(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 px-3 py-2.5 text-xs font-semibold text-slate-200"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-100 px-3 py-2.5 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
           >
-            <Grid className="h-4 w-4 text-amber-400" />
+            <Grid className="h-4 w-4 text-amber-500 dark:text-amber-400" />
             {answeredCount}/{slot.questionIds.length}
           </button>
 
@@ -579,17 +590,17 @@ export function ExamRunner({
 
       {/* Mobile Question Grid Drawer */}
       {showGrid && (
-        <div className="fixed inset-0 z-50 flex flex-col justify-end bg-black/75 lg:hidden">
-          <div className="max-h-[82vh] w-full rounded-t-3xl border-t border-slate-800 bg-slate-900 p-4 safe-bottom">
+        <div className="fixed inset-0 z-50 flex flex-col justify-end bg-black/60 backdrop-blur-sm lg:hidden">
+          <div className="max-h-[82vh] w-full rounded-t-3xl border-t border-slate-200 bg-white p-4 safe-bottom dark:border-slate-800 dark:bg-slate-900">
             <div className="mx-auto max-w-lg">
               <div className="flex items-center justify-between pb-3">
-                <h3 className="text-sm font-bold text-white">
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                   Mapa de preguntas ({answeredCount}/{slot.questionIds.length} respondidas)
                 </h3>
                 <button
                   type="button"
                   onClick={() => setShowGrid(false)}
-                  className="rounded-lg p-1 text-slate-400 hover:bg-slate-800"
+                  className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
                 >
                   <X className="h-5 w-5" />
                 </button>
@@ -617,10 +628,12 @@ export function ExamRunner({
 
       {/* Finish Confirmation */}
       {showFinishConfirm && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-4 sm:items-center">
-          <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900 p-5 shadow-2xl">
-            <h3 className="text-base font-bold text-white">¿Finalizar simulación?</h3>
-            <p className="mt-2 text-xs text-slate-300">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-4 backdrop-blur-sm sm:items-center">
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-slate-800 dark:bg-slate-900">
+            <h3 className="text-base font-bold text-slate-900 dark:text-white">
+              ¿Finalizar simulación?
+            </h3>
+            <p className="mt-2 text-xs text-slate-600 dark:text-slate-300">
               Has respondido <strong>{answeredCount}</strong> de{' '}
               <strong>{slot.questionIds.length}</strong> preguntas
               {flaggedIds.length > 0 && ` (${flaggedIds.length} marcadas)`}.
@@ -631,7 +644,7 @@ export function ExamRunner({
               <button
                 type="button"
                 onClick={() => setShowFinishConfirm(false)}
-                className="flex-1 rounded-xl border border-slate-700 bg-slate-800 py-2.5 text-xs font-semibold text-slate-200"
+                className="flex-1 rounded-xl border border-slate-200 bg-slate-100 py-2.5 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
               >
                 Seguir revisando
               </button>

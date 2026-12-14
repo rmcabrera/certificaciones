@@ -43,7 +43,7 @@ export function CertificationsView({
         <button
           type="button"
           onClick={onBackToClouds}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-800 active:scale-95"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-100 active:scale-95 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:shadow-none dark:hover:bg-slate-800"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           Todas las nubes
@@ -60,7 +60,7 @@ export function CertificationsView({
       </div>
 
       {/* Provider Banner */}
-      <div className="flex items-center gap-3.5 rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
+      <div className="flex items-center gap-3.5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900/70 dark:shadow-none">
         <div
           className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl shadow-md"
           style={{
@@ -72,11 +72,11 @@ export function CertificationsView({
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <h1 className="text-xl font-extrabold tracking-tight text-white">
+            <h1 className="text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">
               {providerMeta.fullName}
             </h1>
           </div>
-          <p className="mt-0.5 text-xs text-slate-400">
+          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
             {certifications.length > 0
               ? `${certifications.length} ${
                   certifications.length === 1 ? 'examen cargado' : 'exámenes cargados'
@@ -88,7 +88,7 @@ export function CertificationsView({
 
       {/* Empty State or Exams Grid */}
       {certifications.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-700 bg-slate-900/40 p-8 text-center">
+        <div className="rounded-2xl border border-dashed border-slate-300 bg-white/70 p-8 text-center dark:border-slate-700 dark:bg-slate-900/40">
           <div
             className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl"
             style={{
@@ -98,10 +98,10 @@ export function CertificationsView({
           >
             <Cloud className="h-6 w-6" />
           </div>
-          <h2 className="mt-3 text-base font-bold text-white">
+          <h2 className="mt-3 text-base font-bold text-slate-900 dark:text-white">
             Sin exámenes en {providerMeta.shortName}
           </h2>
-          <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-slate-400">
+          <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-slate-600 dark:text-slate-400">
             Carga tu banco de preguntas en formato JSON (por ejemplo{' '}
             {providerMeta.sampleCodes.join(', ') || 'tu certificación'}) y se generarán
             automáticamente sus simulaciones sin repetición.
@@ -136,8 +136,8 @@ export function CertificationsView({
                 key={cert.id}
                 className={`relative rounded-2xl border p-4 transition-all ${
                   isSelected
-                    ? 'border-amber-500/70 bg-slate-900 shadow-lg shadow-amber-500/5'
-                    : 'border-slate-800 bg-slate-900/70 hover:border-slate-700'
+                    ? 'border-amber-500/70 bg-white shadow-lg shadow-amber-500/10 dark:bg-slate-900 dark:shadow-amber-500/5'
+                    : 'border-slate-200 bg-white shadow-sm hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900/70 dark:shadow-none dark:hover:border-slate-700'
                 }`}
               >
                 <button
@@ -153,30 +153,30 @@ export function CertificationsView({
                       >
                         {cert.provider}
                       </span>
-                      <span className="rounded-md bg-slate-800 px-2 py-0.5 text-[11px] font-semibold text-slate-200">
+                      <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
                         {cert.code}
                       </span>
                       {cert.availableLanguages?.includes('es') && (
-                        <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">
+                        <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
                           EN / ES
                         </span>
                       )}
                       {!cert.isBuiltIn && (
-                        <span className="rounded-md bg-sky-500/20 px-2 py-0.5 text-[11px] font-medium text-sky-300">
+                        <span className="rounded-md bg-sky-50 px-2 py-0.5 text-[11px] font-medium text-sky-700 dark:bg-sky-500/20 dark:text-sky-300">
                           Personalizado
                         </span>
                       )}
                     </div>
-                    <ChevronRight className="h-5 w-5 shrink-0 text-slate-500" />
+                    <ChevronRight className="h-5 w-5 shrink-0 text-slate-400 dark:text-slate-500" />
                   </div>
 
-                  <h2 className="mt-2.5 text-base font-semibold leading-snug text-white">
+                  <h2 className="mt-2.5 text-base font-semibold leading-snug text-slate-900 dark:text-white">
                     {cert.name}
                   </h2>
 
-                  <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-400">
+                  <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
                     <span className="inline-flex items-center gap-1">
-                      <BookOpen className="h-3.5 w-3.5 text-amber-400" />
+                      <BookOpen className="h-3.5 w-3.5 text-amber-500 dark:text-amber-400" />
                       {cert.totalQuestions} preguntas
                     </span>
                     <span>
@@ -187,13 +187,15 @@ export function CertificationsView({
 
                   <div className="mt-3">
                     <div className="mb-1 flex items-center justify-between text-[11px]">
-                      <span className="text-slate-400">
+                      <span className="text-slate-500 dark:text-slate-400">
                         Ciclo #{cycle?.cycleNumber ?? 1} · {completedSims}/{totalSims}{' '}
                         completadas
                       </span>
-                      <span className="font-semibold text-amber-400">{progressPct}%</span>
+                      <span className="font-semibold text-amber-600 dark:text-amber-400">
+                        {progressPct}%
+                      </span>
                     </div>
-                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
                       <div
                         className="h-full rounded-full bg-amber-500 transition-all"
                         style={{ width: `${progressPct}%` }}
@@ -203,10 +205,12 @@ export function CertificationsView({
                 </button>
 
                 {!cert.isBuiltIn && (
-                  <div className="mt-3 flex justify-end border-t border-slate-800 pt-2.5">
+                  <div className="mt-3 flex justify-end border-t border-slate-100 pt-2.5 dark:border-slate-800">
                     {confirmDeleteId === cert.id ? (
                       <div className="flex items-center gap-2 text-xs">
-                        <span className="text-rose-300">¿Eliminar banco?</span>
+                        <span className="text-rose-600 dark:text-rose-300">
+                          ¿Eliminar banco?
+                        </span>
                         <button
                           type="button"
                           onClick={async () => {
@@ -220,7 +224,7 @@ export function CertificationsView({
                         <button
                           type="button"
                           onClick={() => setConfirmDeleteId(null)}
-                          className="rounded-lg bg-slate-800 px-2.5 py-1 text-slate-300"
+                          className="rounded-lg bg-slate-200 px-2.5 py-1 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
                         >
                           Cancelar
                         </button>
@@ -229,7 +233,7 @@ export function CertificationsView({
                       <button
                         type="button"
                         onClick={() => setConfirmDeleteId(cert.id)}
-                        className="inline-flex items-center gap-1 text-xs text-slate-400 hover:text-rose-400"
+                        className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                         Eliminar banco
