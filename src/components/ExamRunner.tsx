@@ -228,6 +228,30 @@ export function ExamRunner({
         const isAnswered = (answers[qId]?.length ?? 0) > 0;
         const flagged = flaggedIds.includes(qId);
         const isCurrent = idx === currentIdx;
+        const isVerifiedInStudy =
+          slot.mode === 'study' && checkedIds.includes(qId);
+
+        let tileCls =
+          'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-slate-700';
+
+        if (isCurrent) {
+          tileCls =
+            'bg-amber-500 text-slate-950 ring-2 ring-amber-400 dark:ring-amber-300';
+        } else if (isVerifiedInStudy) {
+          const qItem = questionsById.get(qId);
+          const ok = qItem
+            ? isAnswerCorrect(answers[qId], qItem.correctAnswers)
+            : false;
+          tileCls = ok
+            ? 'border border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300'
+            : 'border border-rose-500/50 bg-rose-500/15 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300';
+        } else if (isAnswered) {
+          tileCls =
+            slot.mode === 'study'
+              ? 'border border-sky-500/40 bg-sky-500/15 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300'
+              : 'border border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300';
+        }
+
         return (
           <button
             key={qId}
@@ -236,13 +260,7 @@ export function ExamRunner({
               setCurrentIdx(idx);
               onPick?.();
             }}
-            className={`relative flex h-9 items-center justify-center rounded-xl text-xs font-bold transition ${
-              isCurrent
-                ? 'bg-amber-500 text-slate-950 ring-2 ring-amber-400 dark:ring-amber-300'
-                : isAnswered
-                ? 'border border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300'
-                : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-slate-700'
-            }`}
+            className={`relative flex h-9 items-center justify-center rounded-xl text-xs font-bold transition ${tileCls}`}
           >
             {idx + 1}
             {flagged && (
@@ -251,6 +269,39 @@ export function ExamRunner({
           </button>
         );
       })}
+    </div>
+  );
+
+  const renderGridLegend = () => (
+    <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t border-slate-100 pt-2.5 text-[10px] text-slate-500 dark:border-slate-800 dark:text-slate-400">
+      {slot.mode === 'study' ? (
+        <>
+          <span className="inline-flex items-center gap-1">
+            <span className="h-2 w-2 rounded-full bg-emerald-500 dark:bg-emerald-400" /> Correcta
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <span className="h-2 w-2 rounded-full bg-rose-500 dark:bg-rose-400" /> Incorrecta
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <span className="h-2 w-2 rounded-full bg-amber-400" /> Marcada
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <span className="h-2 w-2 rounded-full bg-slate-300 dark:bg-slate-600" /> Pendiente
+          </span>
+        </>
+      ) : (
+        <>
+          <span className="inline-flex items-center gap-1">
+            <span className="h-2 w-2 rounded-full bg-emerald-500 dark:bg-emerald-400" /> Respondida
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <span className="h-2 w-2 rounded-full bg-amber-400" /> Marcada
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <span className="h-2 w-2 rounded-full bg-slate-300 dark:bg-slate-600" /> Pendiente
+          </span>
+        </>
+      )}
     </div>
   );
 
@@ -518,17 +569,7 @@ export function ExamRunner({
               {renderQuestionGridTiles()}
             </div>
 
-            <div className="flex items-center justify-between border-t border-slate-100 pt-2.5 text-[10px] text-slate-500 dark:border-slate-800 dark:text-slate-400">
-              <span className="inline-flex items-center gap-1">
-                <span className="h-2 w-2 rounded-full bg-emerald-500 dark:bg-emerald-400" /> Respondida
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <span className="h-2 w-2 rounded-full bg-amber-400" /> Marcada
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <span className="h-2 w-2 rounded-full bg-slate-300 dark:bg-slate-600" /> Pendiente
-              </span>
-            </div>
+            {renderGridLegend()}
 
             <button
               type="button"
@@ -609,6 +650,8 @@ export function ExamRunner({
               <div className="max-h-[52vh] overflow-y-auto py-1">
                 {renderQuestionGridTiles(() => setShowGrid(false))}
               </div>
+
+              <div className="mt-2">{renderGridLegend()}</div>
 
               <button
                 type="button"
