@@ -1,4 +1,4 @@
-package com.iteraprocess.certiprep;
+package com.rcabrera.certiprep;
 
 import com.getcapacitor.BridgeActivity;
 

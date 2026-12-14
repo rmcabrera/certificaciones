@@ -171,7 +171,7 @@ export function SideNav({
       </div>
 
       <p className="mt-4 px-1 text-[11px] text-slate-500">
-        Roberto Cabrera · Itera Process
+        Roberto Cabrera
       </p>
     </aside>
   );

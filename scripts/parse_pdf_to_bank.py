@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Convert an AWS/IT certification exam PDF into a CertiPrep JSON question bank.
-Author: Roberto Cabrera (roberto.cabrera@iteraprocess.com)
+Author: Roberto Cabrera
 """
 
 from __future__ import annotations

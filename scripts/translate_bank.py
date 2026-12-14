@@ -2,7 +2,7 @@
 """
 Translate a CertiPrep JSON question bank from English to Spanish, producing a
 companion `<bank>.es.json` translation pack with resumable checkpoints.
-Author: Roberto Cabrera (roberto.cabrera@iteraprocess.com)
+Author: Roberto Cabrera
 """
 
 from __future__ import annotations
@@ -44,7 +44,7 @@ def translate_mymemory(text: str, sl: str = "en", tl: str = "es") -> str:
             out.append(ch)
             continue
         q = urllib.parse.quote(ch)
-        url = f"https://api.mymemory.translated.net/get?q={q}&langpair={sl}|{tl}&de=roberto.cabrera@iteraprocess.com"
+        url = f"https://api.mymemory.translated.net/get?q={q}&langpair={sl}|{tl}"
         req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
         with urllib.request.urlopen(req, timeout=20) as resp:
             payload = json.loads(resp.read().decode("utf-8"))

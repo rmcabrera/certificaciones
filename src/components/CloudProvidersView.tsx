@@ -218,7 +218,7 @@ export function CloudProvidersView({
       </div>
 
       <p className="pt-2 text-center text-[11px] text-slate-500">
-        CertiPrep v1.4.0 · Roberto Cabrera — Itera Process
+        CertiPrep v1.5.0 · Roberto Cabrera
       </p>
 
       <ImportBankModal

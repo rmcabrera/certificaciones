@@ -1,7 +1,7 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'com.iteraprocess.certiprep',
+  appId: 'com.rcabrera.certiprep',
   appName: 'CertiPrep',
   webDir: 'dist',
   android: {

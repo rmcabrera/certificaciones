@@ -2,7 +2,7 @@
 """
 Generate branded CertiPrep launcher icons, adaptive foregrounds, splash screens,
 and PWA/web icons using Pillow with 4x supersampling.
-Author: Roberto Cabrera (roberto.cabrera@iteraprocess.com)
+Author: Roberto Cabrera
 """
 
 from __future__ import annotations

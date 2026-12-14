@@ -87,6 +87,9 @@ jobs:
     needs: [build-android, build-windows]
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
       - name: Download Android APK
         uses: actions/download-artifact@v4
         with:
@@ -99,8 +102,15 @@ jobs:
           name: windows-exes
           path: artifacts
 
-      - name: Rename Android APK
-        run: mv artifacts/app-debug.apk artifacts/CertiPrep-Android.apk
+      - name: Select consistently signed Release APK
+        run: |
+          SIGNED_APK=$(ls -1 downloads/CertiPrep-v*.apk 2>/dev/null | tail -n 1 || true)
+          if [ -n "$SIGNED_APK" ]; then
+            cp "$SIGNED_APK" artifacts/CertiPrep-Android.apk
+            rm -f artifacts/app-debug.apk
+          else
+            mv artifacts/app-debug.apk artifacts/CertiPrep-Android.apk
+          fi
 
       - name: Publish GitHub Release (latest)
         uses: softprops/action-gh-release@v2
@@ -109,8 +119,8 @@ jobs:
           make_latest: true
           name: CertiPrep · Instaladores Multi-Dispositivo
           body: |
-            Instaladores compilados automáticamente para **Android (.apk)** y **Windows (.exe Instalador y Portable)**.
-            Autor: Roberto Cabrera — Itera Process
+            Instaladores compilados para **Android (.apk)** y **Windows (.exe Instalador y Portable)**.
+            Autor: Roberto Cabrera
           prerelease: false
           files: |
             artifacts/CertiPrep-Android.apk
