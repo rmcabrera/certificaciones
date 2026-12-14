@@ -61,6 +61,7 @@ type ActiveScreen =
     };
 
 const LANG_STORAGE_KEY = 'certiprep-lang';
+const DUAL_LANG_STORAGE_KEY = 'certiprep-dual-lang';
 const THEME_STORAGE_KEY = 'certiprep-theme';
 
 function readInitialLanguage(): QuestionLanguage {
@@ -71,6 +72,14 @@ function readInitialLanguage(): QuestionLanguage {
     // ignore storage access issues
   }
   return 'es';
+}
+
+function readInitialDualLanguage(): boolean {
+  try {
+    return localStorage.getItem(DUAL_LANG_STORAGE_KEY) === 'true';
+  } catch {
+    return false;
+  }
 }
 
 function readInitialTheme(): ThemeMode {
@@ -98,6 +107,9 @@ export function App() {
   const [activeTab, setActiveTab] = useState<MainTab>('clouds');
   const [screen, setScreen] = useState<ActiveScreen>({ type: 'tabs' });
   const [language, setLanguage] = useState<QuestionLanguage>(readInitialLanguage);
+  const [dualLanguage, setDualLanguage] = useState<boolean>(
+    readInitialDualLanguage
+  );
   const [theme, setTheme] = useState<ThemeMode>(readInitialTheme);
   const [ready, setReady] = useState(false);
 
@@ -144,6 +156,18 @@ export function App() {
     } catch {
       // ignore
     }
+  };
+
+  const handleToggleDual = () => {
+    setDualLanguage((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(DUAL_LANG_STORAGE_KEY, String(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
   };
 
   useEffect(() => {
@@ -592,6 +616,8 @@ export function App() {
           questionsById={getQuestionsMap(cert)}
           language={language}
           onChangeLanguage={handleChangeLanguage}
+          dualLanguage={dualLanguage}
+          onToggleDual={handleToggleDual}
           theme={theme}
           onChangeTheme={setTheme}
           onSaveProgress={(updated) => updateSlotInCycle(cert.id, updated, 2500)}
@@ -620,6 +646,8 @@ export function App() {
               questionsById={getQuestionsMap(cert)}
               language={language}
               onChangeLanguage={handleChangeLanguage}
+              dualLanguage={dualLanguage}
+              onToggleDual={handleToggleDual}
               theme={theme}
               onChangeTheme={setTheme}
               onBack={() => setScreen({ type: 'tabs' })}
@@ -652,6 +680,8 @@ export function App() {
         }}
         language={language}
         onChangeLanguage={handleChangeLanguage}
+        dualLanguage={dualLanguage}
+        onToggleDual={handleToggleDual}
         theme={theme}
         onChangeTheme={setTheme}
         syncStatus={syncStatus}
@@ -696,7 +726,13 @@ export function App() {
             )}
           </button>
           <ThemeToggle theme={theme} onChange={setTheme} compact />
-          <LanguageToggle language={language} onChange={handleChangeLanguage} compact />
+          <LanguageToggle
+            language={language}
+            onChange={handleChangeLanguage}
+            dualLanguage={dualLanguage}
+            onToggleDual={handleToggleDual}
+            compact
+          />
         </div>
       </header>
 

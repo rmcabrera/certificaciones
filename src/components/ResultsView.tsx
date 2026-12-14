@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { getLocalizedQuestion } from '../lib/localization';
 import { gradeSimulation, isAnswerCorrect } from '../lib/simulationEngine';
 import type { CertificationBank, Question, QuestionLanguage } from '../types/exam';
+import { BilingualText } from './BilingualText';
 import { LanguageToggle } from './LanguageToggle';
 import { ThemeToggle, type ThemeMode } from './ThemeToggle';
 
@@ -15,6 +16,8 @@ interface ResultsViewProps {
   questionsById: Map<string, Question>;
   language: QuestionLanguage;
   onChangeLanguage: (lang: QuestionLanguage) => void;
+  dualLanguage: boolean;
+  onToggleDual: () => void;
   theme: ThemeMode;
   onChangeTheme: (theme: ThemeMode) => void;
   onBack: () => void;
@@ -31,6 +34,8 @@ export function ResultsView({
   questionsById,
   language,
   onChangeLanguage,
+  dualLanguage,
+  onToggleDual,
   theme,
   onChangeTheme,
   onBack,
@@ -78,7 +83,13 @@ export function ResultsView({
             {bank.code} · Simulación {simulationIndex}
           </span>
           <ThemeToggle theme={theme} onChange={onChangeTheme} compact />
-          <LanguageToggle language={language} onChange={onChangeLanguage} compact />
+          <LanguageToggle
+            language={language}
+            onChange={onChangeLanguage}
+            dualLanguage={dualLanguage}
+            onToggleDual={onToggleDual}
+            compact
+          />
         </div>
       </div>
 
@@ -178,6 +189,12 @@ export function ResultsView({
         ) : (
           items.map(({ idx, q, userAns, correct }) => {
             const loc = getLocalizedQuestion(q, language);
+            const secLoc = getLocalizedQuestion(
+              q,
+              language === 'es' ? 'en' : 'es'
+            );
+            const showDual =
+              dualLanguage && loc.isTranslated && secLoc.isTranslated;
             return (
               <div
                 key={q.id}
@@ -203,9 +220,13 @@ export function ResultsView({
                   </span>
                 </div>
 
-                <p className="whitespace-pre-line text-sm leading-relaxed text-slate-900 dark:text-slate-100 md:text-[15px]">
-                  {loc.prompt}
-                </p>
+                <div className="text-sm leading-relaxed text-slate-900 dark:text-slate-100 md:text-[15px]">
+                  <BilingualText
+                    primary={loc.prompt}
+                    secondary={secLoc.prompt}
+                    enabled={showDual}
+                  />
+                </div>
 
                 {q.images && q.images.length > 0 && (
                   <div className="space-y-1.5">
@@ -221,7 +242,8 @@ export function ResultsView({
                 )}
 
                 <div className="space-y-1.5">
-                  {loc.options.map((opt) => {
+                  {loc.options.map((opt, optIdx) => {
+                    const secOpt = secLoc.options[optIdx];
                     const isCorrectOpt = q.correctAnswers.includes(opt.key);
                     const isUserOpt = userAns.includes(opt.key);
                     let cls =
@@ -239,7 +261,14 @@ export function ResultsView({
                         className={`flex items-start gap-2 rounded-xl border p-2.5 text-xs md:text-sm ${cls}`}
                       >
                         <span className="font-bold">{opt.key}.</span>
-                        <span className="flex-1">{opt.text}</span>
+                        <span className="flex-1">
+                          <BilingualText
+                            primary={opt.text}
+                            secondary={secOpt?.text}
+                            enabled={showDual}
+                            spacing="tight"
+                          />
+                        </span>
                       </div>
                     );
                   })}
@@ -250,9 +279,13 @@ export function ResultsView({
                     <div className="text-[11px] font-bold uppercase text-amber-600 dark:text-amber-400">
                       Explicación
                     </div>
-                    <p className="mt-1 whitespace-pre-line text-xs leading-relaxed text-slate-700 dark:text-slate-300 md:text-sm">
-                      {loc.explanation}
-                    </p>
+                    <div className="mt-1 text-xs leading-relaxed text-slate-700 dark:text-slate-300 md:text-sm">
+                      <BilingualText
+                        primary={loc.explanation}
+                        secondary={secLoc.explanation}
+                        enabled={showDual}
+                      />
+                    </div>
                   </div>
                 )}
               </div>

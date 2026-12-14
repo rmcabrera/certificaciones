@@ -21,6 +21,7 @@ import type {
   QuestionLanguage,
   SimulationSlot,
 } from '../types/exam';
+import { BilingualText } from './BilingualText';
 import { LanguageToggle } from './LanguageToggle';
 import { ThemeToggle, type ThemeMode } from './ThemeToggle';
 
@@ -30,6 +31,8 @@ interface ExamRunnerProps {
   questionsById: Map<string, Question>;
   language: QuestionLanguage;
   onChangeLanguage: (lang: QuestionLanguage) => void;
+  dualLanguage: boolean;
+  onToggleDual: () => void;
   theme: ThemeMode;
   onChangeTheme: (theme: ThemeMode) => void;
   onSaveProgress: (updated: SimulationSlot) => void;
@@ -54,6 +57,8 @@ export function ExamRunner({
   questionsById,
   language,
   onChangeLanguage,
+  dualLanguage,
+  onToggleDual,
   theme,
   onChangeTheme,
   onSaveProgress,
@@ -131,6 +136,8 @@ export function ExamRunner({
         );
       } else if (e.key.toLowerCase() === 'l') {
         onChangeLanguage(language === 'es' ? 'en' : 'es');
+      } else if (e.key.toLowerCase() === 'd') {
+        onToggleDual();
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -143,6 +150,7 @@ export function ExamRunner({
     question,
     language,
     onChangeLanguage,
+    onToggleDual,
   ]);
 
   // Handle Android hardware back button safely
@@ -184,6 +192,12 @@ export function ExamRunner({
   }
 
   const localized = getLocalizedQuestion(question, language);
+  const secondaryLoc = getLocalizedQuestion(
+    question,
+    language === 'es' ? 'en' : 'es'
+  );
+  const showDual =
+    dualLanguage && localized.isTranslated && secondaryLoc.isTranslated;
   const selectedForCurrent = answers[question.id] ?? [];
   const isFlagged = flaggedIds.includes(question.id);
   const isCheckedInStudy = slot.mode === 'study' && checkedIds.includes(question.id);
@@ -329,9 +343,15 @@ export function ExamRunner({
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2">
-            {/* Live Theme & EN|ES Switches */}
+            {/* Live Theme & EN|ES|Dual Switches */}
             <ThemeToggle theme={theme} onChange={onChangeTheme} compact />
-            <LanguageToggle language={language} onChange={onChangeLanguage} compact />
+            <LanguageToggle
+              language={language}
+              onChange={onChangeLanguage}
+              dualLanguage={dualLanguage}
+              onToggleDual={onToggleDual}
+              compact
+            />
 
             {slot.mode === 'exam' ? (
               <div
@@ -395,9 +415,12 @@ export function ExamRunner({
 
           {/* Prompt */}
           <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800/80 dark:bg-slate-900/40 dark:shadow-none md:p-5">
-            <p className="whitespace-pre-line text-[15px] leading-relaxed text-slate-900 dark:text-slate-100 md:text-base">
-              {localized.prompt}
-            </p>
+            <BilingualText
+              primary={localized.prompt}
+              secondary={secondaryLoc.prompt}
+              enabled={showDual}
+              className="text-[15px] leading-relaxed text-slate-900 dark:text-slate-100 md:text-base"
+            />
           </div>
 
           {/* Images (if any) */}
@@ -426,7 +449,8 @@ export function ExamRunner({
 
           {/* Options */}
           <div className="space-y-2.5 pt-1">
-            {localized.options.map((opt) => {
+            {localized.options.map((opt, optIdx) => {
+              const secOpt = secondaryLoc.options[optIdx];
               const isSelected = selectedForCurrent.includes(opt.key);
               const isCorrectOpt = question.correctAnswers.includes(opt.key);
 
@@ -464,7 +488,12 @@ export function ExamRunner({
                     {opt.key}
                   </span>
                   <span className="flex-1 text-sm leading-relaxed md:text-[15px]">
-                    {opt.text}
+                    <BilingualText
+                      primary={opt.text}
+                      secondary={secOpt?.text}
+                      enabled={showDual}
+                      spacing="tight"
+                    />
                   </span>
                 </button>
               );
@@ -504,9 +533,13 @@ export function ExamRunner({
                   : `Incorrecta · Respuesta(s): ${question.correctAnswers.join(', ')}`}
               </div>
               {localized.explanation ? (
-                <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-slate-700 dark:text-slate-200 md:text-sm">
-                  {localized.explanation}
-                </p>
+                <div className="mt-2 text-xs leading-relaxed text-slate-700 dark:text-slate-200 md:text-sm">
+                  <BilingualText
+                    primary={localized.explanation}
+                    secondary={secondaryLoc.explanation}
+                    enabled={showDual}
+                  />
+                </div>
               ) : (
                 <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
                   Esta pregunta no incluye explicación adicional en el banco fuente.
@@ -527,7 +560,7 @@ export function ExamRunner({
               Anterior
             </button>
             <span className="text-[11px] text-slate-500">
-              Atajos: ← / → navegar · F marcar · L idioma EN/ES
+              Atajos: ← / → navegar · F marcar · L idioma · D dual
             </span>
             {currentIdx < slot.questionIds.length - 1 ? (
               <button

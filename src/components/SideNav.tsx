@@ -19,6 +19,8 @@ interface SideNavProps {
   onOpenCert?: (cert: CertificationBank) => void;
   language: QuestionLanguage;
   onChangeLanguage: (lang: QuestionLanguage) => void;
+  dualLanguage: boolean;
+  onToggleDual: () => void;
   theme: ThemeMode;
   onChangeTheme: (theme: ThemeMode) => void;
   syncStatus: SyncStatus;
@@ -32,6 +34,8 @@ export function SideNav({
   onOpenCert,
   language,
   onChangeLanguage,
+  dualLanguage,
+  onToggleDual,
   theme,
   onChangeTheme,
   syncStatus,
@@ -166,7 +170,13 @@ export function SideNav({
           <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
             Idioma
           </span>
-          <LanguageToggle language={language} onChange={onChangeLanguage} compact />
+          <LanguageToggle
+            language={language}
+            onChange={onChangeLanguage}
+            dualLanguage={dualLanguage}
+            onToggleDual={onToggleDual}
+            compact
+          />
         </div>
       </div>
 

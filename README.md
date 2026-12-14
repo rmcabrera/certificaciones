@@ -8,7 +8,7 @@ Aplicación profesional **bilingüe (EN / ES)** y **multi-dispositivo** (Android
 
 ## Características principales
 
-- **Cambio de idioma en vivo (`EN | ES`):** Todas las **983 preguntas únicas** de AWS `SAA-C03` (enunciados, alternativas y explicaciones) están disponibles en **Inglés y Español** offline. Puedes alternar el idioma en cualquier momento dentro de una simulación activa o en la revisión de resultados sin perder tu progreso, respuestas, marcas ni temporizador.
+- **Cambio de idioma en vivo (`ES | EN` + modo `Dual`):** Todas las **983 preguntas únicas** de AWS `SAA-C03` (enunciados, alternativas y explicaciones) están disponibles en **Inglés y Español** offline. Puedes alternar entre `ES`, `EN` o activar **`Dual`** para ver debajo de cada oración su traducción entre paréntesis en cursiva sutil, dentro de una simulación activa o en la revisión de resultados.
 - **Motor de Ciclos sin Repetición (0% overlap):** Toma el banco completo de preguntas, las baraja con Fisher-Yates y las particiona en simulaciones disjuntas de 65 preguntas (**15 simulaciones completas de 65 = 975 preguntas + 1 simulación adicional de 8 preguntas**, cubriendo el 100% del banco). Al terminar un ciclo puedes iniciar uno nuevo conservando tu historial.
 - **Multi-dispositivo (Móvil, Tablet y Web PWA):**
   - **Móvil:** Navegación inferior, barra superior compacta, visor ampliable de diagramas y soporte para botón atrás de Android.
@@ -24,8 +24,8 @@ Aplicación profesional **bilingüe (EN / ES)** y **multi-dispositivo** (Android
 
 | Plataforma | Archivo / Acceso | Notas |
 | --- | --- | --- |
-| **Android (Móvil / Tablet)** | `downloads/CertiPrep-v1.5.1.apk` o **GitHub Releases** | Habilita *"Instalar aplicaciones de orígenes desconocidos"* si Android lo solicita. |
-| **Windows (Escritorio)** | `CertiPrep-Setup-1.5.1.exe` / `CertiPrep-Portable-1.5.1.exe` en **GitHub Releases** (o `releases/` local) | Versión instalable o portable sin instalación. |
+| **Android (Móvil / Tablet)** | `downloads/CertiPrep-v1.6.0.apk` o **GitHub Releases** | Habilita *"Instalar aplicaciones de orígenes desconocidos"* si Android lo solicita. |
+| **Windows (Escritorio)** | `CertiPrep-Setup-1.6.0.exe` / `CertiPrep-Portable-1.6.0.exe` en **GitHub Releases** (o `releases/` local) | Versión instalable o portable sin instalación. |
 | **Web / PWA (iOS, macOS, Linux, Navegador)** | **GitHub Pages** (`https://rmcabrera.github.io/certificaciones/`) | Instalable como PWA desde Chrome/Edge/Safari (*Agregar a pantalla de inicio*). |
 
 ### Uso en Repositorio Privado
