@@ -15,6 +15,7 @@ Aplicación profesional **bilingüe (EN / ES)** y **multi-dispositivo** (Android
   - **Tablet y Web Escritorio:** Barra lateral persistente, vista dividida (*split-pane*) en el simulador con el mapa de 65 preguntas siempre visible y atajos de teclado (`←` / `→` navegar, `F` marcar, `L` cambiar idioma `EN/ES`).
   - **PWA Instalable:** Manifiesto e íconos listos para instalar desde Chrome/Edge/Safari o desplegar en **GitHub Pages**.
 - **Navegación Multi-Nube (`Nubes → Exámenes → Simulaciones`):** Pantalla de inicio por proveedor de nube (**AWS**, **Azure**, **Google Cloud**, **Oracle Cloud** y proveedores personalizados), mostrando los exámenes cargados por cada nube con importación directa de nuevos bancos `.json` (persistidos en **IndexedDB**).
+- **Sincronización Automática Multi-Dispositivo (GitHub Gist Privado):** Conecta un token Classic (`scope: gist`) una sola vez en cada dispositivo y tus simulaciones en progreso, ciclos e historial se sincronizan automáticamente en segundo plano entre Web, Android APK y Windows EXE.
 - **Modo Oscuro y Modo Claro (`Oscuro | Claro`):** Alterna el tema visual en cualquier pantalla (incluyendo durante una simulación o revisión), con preferencia guardada localmente y barra de estado sincronizada en Android.
 
 ---
@@ -23,8 +24,8 @@ Aplicación profesional **bilingüe (EN / ES)** y **multi-dispositivo** (Android
 
 | Plataforma | Archivo / Acceso | Notas |
 | --- | --- | --- |
-| **Android (Móvil / Tablet)** | `downloads/CertiPrep-v1.3.0.apk` o **GitHub Releases** | Habilita *"Instalar aplicaciones de orígenes desconocidos"* si Android lo solicita. |
-| **Windows (Escritorio)** | `CertiPrep-Setup-1.3.0.exe` / `CertiPrep-Portable-1.3.0.exe` en **GitHub Releases** (o `releases/` local) | Versión instalable o portable sin instalación. |
+| **Android (Móvil / Tablet)** | `downloads/CertiPrep-v1.4.0.apk` o **GitHub Releases** | Habilita *"Instalar aplicaciones de orígenes desconocidos"* si Android lo solicita. |
+| **Windows (Escritorio)** | `CertiPrep-Setup-1.4.0.exe` / `CertiPrep-Portable-1.4.0.exe` en **GitHub Releases** (o `releases/` local) | Versión instalable o portable sin instalación. |
 | **Web / PWA (iOS, macOS, Linux, Navegador)** | **GitHub Pages** (`https://rmcabrera.github.io/certificaciones/`) | Instalable como PWA desde Chrome/Edge/Safari (*Agregar a pantalla de inicio*). |
 
 ### Uso en Repositorio Privado

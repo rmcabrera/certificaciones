@@ -1,6 +1,7 @@
+import { App as CapApp } from '@capacitor/app';
 import { StatusBar, Style } from '@capacitor/status-bar';
-import { ShieldCheck } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { CloudOff, Loader2, RefreshCw, ShieldCheck } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BottomNav, type MainTab } from './components/BottomNav';
 import { CertificationsView } from './components/CertificationsView';
 import { CloudProvidersView } from './components/CloudProvidersView';
@@ -10,9 +11,23 @@ import { LanguageToggle } from './components/LanguageToggle';
 import { ResultsView } from './components/ResultsView';
 import { SideNav } from './components/SideNav';
 import { SimulationsView } from './components/SimulationsView';
+import { SyncModal } from './components/SyncModal';
 import { ThemeToggle, type ThemeMode } from './components/ThemeToggle';
 import { getBuiltInCertifications } from './data/certifications/registry';
 import { normalizeProviderId } from './data/providers';
+import {
+  clearSyncConfig,
+  findOrCreateSyncGist,
+  loadSyncConfig,
+  mergeSyncPayloads,
+  pullSyncPayload,
+  pushSyncPayload,
+  saveSyncConfig,
+  validateGitHubToken,
+  type SyncConfig,
+  type SyncPayload,
+  type SyncStatus,
+} from './lib/githubSync';
 import { createCycle, gradeSimulation } from './lib/simulationEngine';
 import {
   addHistoryEntry,
@@ -86,6 +101,37 @@ export function App() {
   const [theme, setTheme] = useState<ThemeMode>(readInitialTheme);
   const [ready, setReady] = useState(false);
 
+  // GitHub Gist Automatic Sync State
+  const [syncConfig, setSyncConfig] = useState<SyncConfig | null>(() =>
+    loadSyncConfig()
+  );
+  const [syncStatus, setSyncStatus] = useState<SyncStatus>(() =>
+    loadSyncConfig() ? 'idle' : 'unconfigured'
+  );
+  const [syncError, setSyncError] = useState<string | null>(null);
+  const [showSyncModal, setShowSyncModal] = useState(false);
+
+  // Refs for latest state inside async/debounced background sync
+  const customBanksRef = useRef(customBanks);
+  const cyclesRef = useRef(cycles);
+  const historyRef = useRef(history);
+  const syncConfigRef = useRef(syncConfig);
+  const syncInFlightRef = useRef(false);
+  const pushTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    customBanksRef.current = customBanks;
+  }, [customBanks]);
+  useEffect(() => {
+    cyclesRef.current = cycles;
+  }, [cycles]);
+  useEffect(() => {
+    historyRef.current = history;
+  }, [history]);
+  useEffect(() => {
+    syncConfigRef.current = syncConfig;
+  }, [syncConfig]);
+
   const certifications = useMemo(
     () => [...builtIn, ...customBanks],
     [builtIn, customBanks]
@@ -116,6 +162,125 @@ export function App() {
     StatusBar.setBackgroundColor({ color: isDark ? '#0F172A' : '#F8FAFC' }).catch(() => {});
   }, [theme]);
 
+  const applyMergedToLocal = useCallback(
+    async (merged: SyncPayload) => {
+      const existingBankIds = new Set(customBanksRef.current.map((b) => b.id));
+      for (const bank of merged.customBanks) {
+        if (!existingBankIds.has(bank.id)) {
+          await saveCustomBank(bank);
+        }
+      }
+      for (const cyc of Object.values(merged.cycles)) {
+        await saveCycle(cyc);
+      }
+      const existingHistoryIds = new Set(historyRef.current.map((h) => h.id));
+      for (const entry of merged.history) {
+        if (!existingHistoryIds.has(entry.id)) {
+          await addHistoryEntry(entry);
+        }
+      }
+
+      customBanksRef.current = merged.customBanks;
+      cyclesRef.current = merged.cycles;
+      historyRef.current = merged.history;
+
+      setCustomBanks(merged.customBanks);
+      setCycles(merged.cycles);
+      setHistory(merged.history);
+    },
+    []
+  );
+
+  const runAutoSync = useCallback(
+    async (mode: 'pull-merge' | 'push-merge' = 'pull-merge') => {
+      const cfg = syncConfigRef.current;
+      if (!cfg) {
+        setSyncStatus('unconfigured');
+        return;
+      }
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        setSyncStatus('offline');
+        return;
+      }
+      if (syncInFlightRef.current) return;
+      syncInFlightRef.current = true;
+      setSyncStatus('syncing');
+      setSyncError(null);
+
+      try {
+        const localPayload: SyncPayload = {
+          version: 1,
+          updatedAt: new Date().toISOString(),
+          cycles: cyclesRef.current,
+          history: historyRef.current,
+          customBanks: customBanksRef.current,
+        };
+
+        const gistId = await findOrCreateSyncGist(
+          cfg.token,
+          cfg.gistId,
+          localPayload
+        );
+        const remotePayload = await pullSyncPayload(cfg.token, gistId);
+
+        let finalLastSync = new Date().toISOString();
+        if (remotePayload) {
+          const { merged, localChanged, remoteNeedsUpdate } = mergeSyncPayloads(
+            localPayload,
+            remotePayload
+          );
+          if (localChanged) {
+            await applyMergedToLocal(merged);
+          }
+          if (remoteNeedsUpdate || mode === 'push-merge') {
+            await pushSyncPayload(cfg.token, gistId, merged);
+          }
+        } else {
+          await pushSyncPayload(cfg.token, gistId, localPayload);
+        }
+
+        const nextCfg: SyncConfig = {
+          ...cfg,
+          gistId,
+          lastSyncedAt: finalLastSync,
+        };
+        saveSyncConfig(nextCfg);
+        syncConfigRef.current = nextCfg;
+        setSyncConfig(nextCfg);
+        setSyncStatus('synced');
+      } catch (err) {
+        const isOffline =
+          typeof navigator !== 'undefined' && navigator.onLine === false;
+        setSyncStatus(isOffline ? 'offline' : 'error');
+        setSyncError(
+          err instanceof Error ? err.message : 'Error de sincronización.'
+        );
+      } finally {
+        syncInFlightRef.current = false;
+      }
+    },
+    [applyMergedToLocal]
+  );
+
+  const scheduleAutoPush = useCallback(
+    (delayMs = 0) => {
+      if (!syncConfigRef.current) return;
+      if (pushTimerRef.current !== null) {
+        window.clearTimeout(pushTimerRef.current);
+      }
+      if (delayMs <= 0) {
+        void runAutoSync('push-merge');
+      } else {
+        pushTimerRef.current = window.setTimeout(() => {
+          pushTimerRef.current = null;
+          void runAutoSync('push-merge');
+        }, delayMs);
+      }
+    },
+    [runAutoSync]
+  );
+
+  // Initial IndexedDB load + automatic initial sync
   useEffect(() => {
     let mounted = true;
     (async () => {
@@ -143,6 +308,10 @@ export function App() {
           }
         }
 
+        customBanksRef.current = loadedCustom;
+        cyclesRef.current = nextCycles;
+        historyRef.current = loadedHistory;
+
         setCustomBanks(loadedCustom);
         setCycles(nextCycles);
         setHistory(loadedHistory);
@@ -150,7 +319,12 @@ export function App() {
           setSelectedCertId(allCerts[0].id);
         }
       } finally {
-        if (mounted) setReady(true);
+        if (mounted) {
+          setReady(true);
+          if (syncConfigRef.current) {
+            void runAutoSync('pull-merge');
+          }
+        }
       }
     })();
     return () => {
@@ -158,6 +332,67 @@ export function App() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [builtIn]);
+
+  // Automatic background pull/merge when returning to app or regaining internet
+  useEffect(() => {
+    const onFocusOrOnline = () => {
+      if (syncConfigRef.current) {
+        void runAutoSync('pull-merge');
+      }
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible' && syncConfigRef.current) {
+        void runAutoSync('pull-merge');
+      }
+    };
+    window.addEventListener('focus', onFocusOrOnline);
+    window.addEventListener('online', onFocusOrOnline);
+    document.addEventListener('visibilitychange', onVisibility);
+
+    let capHandle: { remove: () => Promise<void> } | null = null;
+    CapApp.addListener('appStateChange', ({ isActive }) => {
+      if (isActive && syncConfigRef.current) {
+        void runAutoSync('pull-merge');
+      }
+    })
+      .then((h) => {
+        capHandle = h;
+      })
+      .catch(() => {});
+
+    return () => {
+      window.removeEventListener('focus', onFocusOrOnline);
+      window.removeEventListener('online', onFocusOrOnline);
+      document.removeEventListener('visibilitychange', onVisibility);
+      capHandle?.remove();
+    };
+  }, [runAutoSync]);
+
+  const handleConnectSync = async (
+    rawToken: string
+  ): Promise<{ ok: boolean; error?: string }> => {
+    const validation = await validateGitHubToken(rawToken);
+    if (!validation.ok) {
+      return { ok: false, error: validation.error };
+    }
+    const cfg: SyncConfig = {
+      token: rawToken.trim(),
+      username: validation.username,
+    };
+    saveSyncConfig(cfg);
+    syncConfigRef.current = cfg;
+    setSyncConfig(cfg);
+    await runAutoSync('pull-merge');
+    return { ok: true };
+  };
+
+  const handleDisconnectSync = () => {
+    clearSyncConfig();
+    syncConfigRef.current = null;
+    setSyncConfig(null);
+    setSyncStatus('unconfigured');
+    setSyncError(null);
+  };
 
   const selectedCert =
     certifications.find((c) => c.id === (viewingCertId ?? selectedCertId)) ??
@@ -174,7 +409,9 @@ export function App() {
       const cert = certifications.find((c) => c.id === id);
       if (cert) {
         const c = createCycle(cert, 1);
-        setCycles((prev) => ({ ...prev, [id]: c }));
+        const nextCycles = { ...cyclesRef.current, [id]: c };
+        cyclesRef.current = nextCycles;
+        setCycles(nextCycles);
         await saveCycle(c);
       }
     }
@@ -185,47 +422,68 @@ export function App() {
     await saveCustomBank(bank);
     const newCycle = createCycle(bank, 1);
     await saveCycle(newCycle);
-    setCustomBanks((prev) => {
-      const filtered = prev.filter((b) => b.id !== bank.id);
-      return [...filtered, bank];
-    });
-    setCycles((prev) => ({ ...prev, [bank.id]: newCycle }));
+    const nextBanks = [
+      ...customBanksRef.current.filter((b) => b.id !== bank.id),
+      bank,
+    ];
+    const nextCycles = { ...cyclesRef.current, [bank.id]: newCycle };
+    customBanksRef.current = nextBanks;
+    cyclesRef.current = nextCycles;
+    setCustomBanks(nextBanks);
+    setCycles(nextCycles);
     setSelectedCertId(bank.id);
     setSelectedProviderId(normalizeProviderId(bank.provider));
+    scheduleAutoPush(0);
   };
 
   const handleDeleteCustomBank = async (id: string) => {
     await deleteCustomBank(id);
-    setCustomBanks((prev) => prev.filter((b) => b.id !== id));
-    setCycles((prev) => {
-      const copy = { ...prev };
-      delete copy[id];
-      return copy;
-    });
+    const nextBanks = customBanksRef.current.filter((b) => b.id !== id);
+    const nextCycles = { ...cyclesRef.current };
+    delete nextCycles[id];
+    customBanksRef.current = nextBanks;
+    cyclesRef.current = nextCycles;
+    setCustomBanks(nextBanks);
+    setCycles(nextCycles);
     if (selectedCertId === id && builtIn[0]) {
       setSelectedCertId(builtIn[0].id);
     }
+    scheduleAutoPush(0);
   };
 
   const handleNewCycle = async () => {
     if (!selectedCert) return;
     const nextNum = (cycles[selectedCert.id]?.cycleNumber ?? 0) + 1;
     const fresh = createCycle(selectedCert, nextNum);
-    setCycles((prev) => ({ ...prev, [selectedCert.id]: fresh }));
+    fresh.updatedAt = new Date().toISOString();
+    const nextCycles = { ...cyclesRef.current, [selectedCert.id]: fresh };
+    cyclesRef.current = nextCycles;
+    setCycles(nextCycles);
     await saveCycle(fresh);
+    scheduleAutoPush(0);
   };
 
-  const updateSlotInCycle = async (certId: string, updatedSlot: SimulationSlot) => {
-    const currentCycle = cycles[certId];
+  const updateSlotInCycle = async (
+    certId: string,
+    updatedSlot: SimulationSlot,
+    pushDelayMs = 2500
+  ) => {
+    const currentCycle = cyclesRef.current[certId];
     if (!currentCycle) return;
+    const now = new Date().toISOString();
+    const stampedSlot: SimulationSlot = { ...updatedSlot, updatedAt: now };
     const nextCycle: CertificationCycle = {
       ...currentCycle,
+      updatedAt: now,
       simulations: currentCycle.simulations.map((s) =>
-        s.index === updatedSlot.index ? updatedSlot : s
+        s.index === stampedSlot.index ? stampedSlot : s
       ),
     };
-    setCycles((prev) => ({ ...prev, [certId]: nextCycle }));
+    const nextCycles = { ...cyclesRef.current, [certId]: nextCycle };
+    cyclesRef.current = nextCycles;
+    setCycles(nextCycles);
     await saveCycle(nextCycle);
+    scheduleAutoPush(pushDelayMs);
   };
 
   const handleStartSimulation = async (
@@ -248,7 +506,7 @@ export function App() {
         checkedIds: [],
         remainingSeconds: slot.durationMinutes * 60,
       };
-      await updateSlotInCycle(selectedCert.id, resetSlot);
+      await updateSlotInCycle(selectedCert.id, resetSlot, 0);
     }
     setScreen({ type: 'exam', certId: selectedCert.id, simIndex });
   };
@@ -273,10 +531,11 @@ export function App() {
       lastScaledScore: grade.scaledScore,
       lastPassed: grade.passed,
       completedAt,
+      updatedAt: completedAt,
     };
-    await updateSlotInCycle(cert.id, completedSlot);
+    await updateSlotInCycle(cert.id, completedSlot, 2500);
 
-    const cycleNum = cycles[cert.id]?.cycleNumber ?? 1;
+    const cycleNum = cyclesRef.current[cert.id]?.cycleNumber ?? 1;
     const entry: AttemptHistoryEntry = {
       id: `${cert.id}-c${cycleNum}-s${finalSlot.index}-${Date.now()}`,
       certificationId: cert.id,
@@ -296,7 +555,11 @@ export function App() {
       flaggedIds: finalSlot.flaggedIds,
     };
     await addHistoryEntry(entry);
-    setHistory((prev) => [entry, ...prev]);
+    const nextHistory = [entry, ...historyRef.current];
+    historyRef.current = nextHistory;
+    setHistory(nextHistory);
+
+    scheduleAutoPush(0);
 
     setScreen({
       type: 'results',
@@ -331,9 +594,9 @@ export function App() {
           onChangeLanguage={handleChangeLanguage}
           theme={theme}
           onChangeTheme={setTheme}
-          onSaveProgress={(updated) => updateSlotInCycle(cert.id, updated)}
+          onSaveProgress={(updated) => updateSlotInCycle(cert.id, updated, 2500)}
           onPauseExit={async (updated) => {
-            await updateSlotInCycle(cert.id, updated);
+            await updateSlotInCycle(cert.id, updated, 0);
             setScreen({ type: 'tabs' });
           }}
           onFinish={(finalSlot) => handleFinishSimulation(cert, finalSlot)}
@@ -391,6 +654,8 @@ export function App() {
         onChangeLanguage={handleChangeLanguage}
         theme={theme}
         onChangeTheme={setTheme}
+        syncStatus={syncStatus}
+        onOpenSync={() => setShowSyncModal(true)}
       />
 
       {/* Mobile Top Brand Bar */}
@@ -403,7 +668,33 @@ export function App() {
             CertiPrep
           </span>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setShowSyncModal(true)}
+            title="Sincronización automática"
+            aria-label="Sincronización automática"
+            className="relative inline-flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-slate-100 text-slate-700 transition-colors hover:bg-slate-200 dark:border-slate-700/80 dark:bg-slate-900/90 dark:text-slate-200 dark:hover:bg-slate-800"
+          >
+            {syncStatus === 'syncing' ? (
+              <Loader2 className="h-4 w-4 animate-spin text-amber-500" />
+            ) : syncStatus === 'offline' ? (
+              <CloudOff className="h-4 w-4 text-slate-400" />
+            ) : (
+              <RefreshCw
+                className={`h-4 w-4 ${
+                  syncStatus === 'synced' || syncStatus === 'idle'
+                    ? 'text-emerald-500'
+                    : syncStatus === 'error'
+                    ? 'text-rose-500'
+                    : 'text-amber-500'
+                }`}
+              />
+            )}
+            {(syncStatus === 'synced' || syncStatus === 'idle') && (
+              <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-emerald-500" />
+            )}
+          </button>
           <ThemeToggle theme={theme} onChange={setTheme} compact />
           <LanguageToggle language={language} onChange={handleChangeLanguage} compact />
         </div>
@@ -488,6 +779,16 @@ export function App() {
       </div>
 
       <BottomNav activeTab={activeTab} onChange={handleTabChange} />
+
+      <SyncModal
+        open={showSyncModal}
+        config={syncConfig}
+        status={syncStatus}
+        errorMsg={syncError}
+        onClose={() => setShowSyncModal(false)}
+        onConnect={handleConnectSync}
+        onDisconnect={handleDisconnectSync}
+      />
     </div>
   );
 }

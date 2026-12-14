@@ -1,4 +1,12 @@
-import { Cloud, History, ShieldCheck } from 'lucide-react';
+import {
+  Cloud,
+  CloudOff,
+  History,
+  Loader2,
+  RefreshCw,
+  ShieldCheck,
+} from 'lucide-react';
+import type { SyncStatus } from '../lib/githubSync';
 import type { CertificationBank, QuestionLanguage } from '../types/exam';
 import type { MainTab } from './BottomNav';
 import { LanguageToggle } from './LanguageToggle';
@@ -13,6 +21,8 @@ interface SideNavProps {
   onChangeLanguage: (lang: QuestionLanguage) => void;
   theme: ThemeMode;
   onChangeTheme: (theme: ThemeMode) => void;
+  syncStatus: SyncStatus;
+  onOpenSync: () => void;
 }
 
 export function SideNav({
@@ -24,11 +34,24 @@ export function SideNav({
   onChangeLanguage,
   theme,
   onChangeTheme,
+  syncStatus,
+  onOpenSync,
 }: SideNavProps) {
   const items: { id: MainTab; label: string; icon: typeof Cloud }[] = [
     { id: 'clouds', label: 'Nubes', icon: Cloud },
     { id: 'history', label: 'Historial', icon: History },
   ];
+
+  const syncLabel =
+    syncStatus === 'syncing'
+      ? 'Sincronizando...'
+      : syncStatus === 'synced' || syncStatus === 'idle'
+      ? 'Sync automática'
+      : syncStatus === 'offline'
+      ? 'Offline (pendiente)'
+      : syncStatus === 'error'
+      ? 'Error de Sync'
+      : 'Activar Sync';
 
   return (
     <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-slate-200 bg-white/95 px-4 py-6 dark:border-slate-800/90 dark:bg-slate-900/95 md:flex">
@@ -94,8 +117,44 @@ export function SideNav({
         </button>
       )}
 
-      {/* Controls: Theme & Language */}
+      {/* Controls: Sync, Theme & Language */}
       <div className="space-y-2">
+        <button
+          type="button"
+          onClick={onOpenSync}
+          className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold transition hover:border-slate-300 dark:border-slate-800 dark:bg-slate-950/70 dark:hover:border-slate-700"
+        >
+          <span className="inline-flex items-center gap-2 text-slate-700 dark:text-slate-200">
+            {syncStatus === 'syncing' ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-amber-500" />
+            ) : syncStatus === 'offline' ? (
+              <CloudOff className="h-3.5 w-3.5 text-slate-400" />
+            ) : (
+              <RefreshCw
+                className={`h-3.5 w-3.5 ${
+                  syncStatus === 'synced' || syncStatus === 'idle'
+                    ? 'text-emerald-500'
+                    : syncStatus === 'error'
+                    ? 'text-rose-500'
+                    : 'text-amber-500'
+                }`}
+              />
+            )}
+            {syncLabel}
+          </span>
+          <span
+            className={`h-2 w-2 rounded-full ${
+              syncStatus === 'synced' || syncStatus === 'idle'
+                ? 'bg-emerald-500'
+                : syncStatus === 'syncing'
+                ? 'bg-amber-400 animate-pulse'
+                : syncStatus === 'error'
+                ? 'bg-rose-500'
+                : 'bg-slate-400'
+            }`}
+          />
+        </button>
+
         <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-800 dark:bg-slate-950/70">
           <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
             Tema

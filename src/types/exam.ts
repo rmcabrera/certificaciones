@@ -58,12 +58,14 @@ export interface SimulationSlot {
   lastScaledScore?: number;
   lastPassed?: boolean;
   completedAt?: string;
+  updatedAt?: string;
 }
 
 export interface CertificationCycle {
   certificationId: string;
   cycleNumber: number;
   createdAt: string;
+  updatedAt?: string;
   questionsPerExam: number;
   totalQuestions: number;
   simulations: SimulationSlot[];
